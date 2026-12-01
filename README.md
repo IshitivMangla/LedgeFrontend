@@ -20,10 +20,14 @@ npm test -- --watch=false
 ```
 
 ## Deploy to Render Static Site (from this standalone repo)
-1. Push this `frontend` folder as its own GitHub repository.
-2. In Render Dashboard: **New + -> Blueprint** (uses `render.yaml`) or **New + -> Static Site**:
+1. Push this `frontend` folder to your GitHub repository.
+2. In Render Dashboard: **New + -> Static Site** (or **New + -> Blueprint** using `render.yaml`):
    - **Build Command**: `npm ci && npm run build`
    - **Publish Directory**: `dist/frontend/browser`
-3. Update the `/api/*` rewrite destination in Render (`Redirects/Rewrites` or `render.yaml`) to point to your deployed backend URL:
-   - `Source`: `/api/*` -> `Destination`: `https://<your-backend-service>.onrender.com/api/*` (`Rewrite`)
-   - `Source`: `/*` -> `Destination`: `/index.html` (`Rewrite`)
+3. Under **Environment**, add:
+   - `NODE_VERSION` = `22`
+   - `API_URL` = `https://<your-backend-service>.onrender.com` *(exact Render URL of your backend, with no trailing slash)*
+4. Under **Redirects/Rewrites**, add:
+   - `Source`: `/*` -> `Destination`: `/index.html` -> **Action**: `Rewrite`
+5. In your **backend** service on Render (`CORS_ALLOWED_ORIGINS`), set your frontend URL:
+   - `https://<your-frontend-site>.onrender.com`

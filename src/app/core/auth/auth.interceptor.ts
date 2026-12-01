@@ -4,9 +4,20 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { TenantStore } from '../tenant/tenant.store';
 
+function resolveApiUrl(url: string): string {
+  if (!url.startsWith('/api/')) {
+    return url;
+  }
+  const base = (
+    globalThis as unknown as { __LEDGE_ENV__?: { apiUrl?: string } }
+  ).__LEDGE_ENV__?.apiUrl?.trim().replace(/\/+$/, '');
+  return base ? `${base}${url}` : url;
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const tenant = inject(TenantStore);
+  const resolvedUrl = resolveApiUrl(req.url);
 
   const isAuthCall = req.url.includes('/api/v1/auth/login')
     || req.url.includes('/api/v1/auth/register')
@@ -30,13 +41,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     headers = headers.set('X-Financial-Year-Id', String(fyId));
   }
 
-  return next(req.clone({ headers })).pipe(
+  return next(req.clone({ url: resolvedUrl, headers })).pipe(
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401 && !isAuthCall && auth.getRefreshToken()) {
         return auth.refresh().pipe(
           switchMap((res) =>
             next(
               req.clone({
+                url: resolvedUrl,
                 headers: headers.set('Authorization', `Bearer ${res.accessToken}`),
               })
             )

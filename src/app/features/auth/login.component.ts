@@ -103,7 +103,26 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.error.set(err?.error?.message || 'Authentication failed');
+        const fieldErrors = err?.error?.fieldErrors
+          ? Object.entries(err.error.fieldErrors as Record<string, string>)
+              .map(([k, v]) => `${k}: ${v}`)
+              .join(', ')
+          : '';
+        const serverMsg =
+          fieldErrors ||
+          err?.error?.message ||
+          (typeof err?.error === 'string' && err.error.trim()
+            ? err.error.trim().slice(0, 140)
+            : '');
+        const msg =
+          serverMsg ||
+          (err?.status === 0
+            ? 'Cannot reach backend server (check API_URL, CORS_ALLOWED_ORIGINS, or wait 30-50s if Render backend is waking up)'
+            : err?.status
+              ? `Request failed (HTTP ${err.status}${err.statusText ? ' ' + err.statusText : ''})`
+              : '') ||
+          (this.mode() === 'register' ? 'Registration failed' : 'Authentication failed');
+        this.error.set(msg);
       },
     });
   }
