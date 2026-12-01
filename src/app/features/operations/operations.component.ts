@@ -1,0 +1,123 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ErpApiService } from '../../core/api/erp-api.service';
+
+@Component({
+  selector: 'app-operations',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  template: `
+    <div class="space-y-4">
+      <div>
+        <h1 class="text-base font-semibold text-slate-900">Payroll, Fixed Assets &amp; Manufacturing</h1>
+        <p class="text-xs text-slate-500">All transactions post directly to the Double-Entry Accounting Engine &amp; Inventory.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2">
+          <div class="font-semibold text-slate-800">Employees ({{ employees().length }})</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input [(ngModel)]="empForm.employeeCode" placeholder="EMP01" class="rounded border border-slate-300 px-2 py-1" />
+            <input [(ngModel)]="empForm.fullName" placeholder="Full Name" class="rounded border border-slate-300 px-2 py-1" />
+            <input type="number" [(ngModel)]="empForm.basicSalary" placeholder="Basic ₹" class="rounded border border-slate-300 px-2 py-1" />
+            <input type="number" [(ngModel)]="empForm.hra" placeholder="HRA ₹" class="rounded border border-slate-300 px-2 py-1" />
+          </div>
+          <button type="button" (click)="addEmployee()" class="rounded bg-blue-600 px-3 py-1 text-white cursor-pointer">Add Employee</button>
+          <div class="pt-2 border-t border-slate-100 space-y-1">
+            @for (e of employees(); track e.id) {
+              <div class="flex justify-between"><span>{{ e.employeeCode }} - {{ e.fullName }}</span><span class="tabular-nums">Basic ₹ {{ e.basicSalary | number:'1.0-0' }}</span></div>
+            }
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2">
+          <div class="font-semibold text-slate-800">Fixed Assets ({{ assets().length }})</div>
+          <div class="grid grid-cols-2 gap-2">
+            <input [(ngModel)]="assetForm.assetCode" placeholder="CNC-01" class="rounded border border-slate-300 px-2 py-1" />
+            <input [(ngModel)]="assetForm.name" placeholder="Asset Name" class="rounded border border-slate-300 px-2 py-1" />
+            <input [(ngModel)]="assetForm.category" placeholder="Plant & Machinery" class="rounded border border-slate-300 px-2 py-1" />
+            <input type="number" [(ngModel)]="assetForm.cost" placeholder="Cost ₹" class="rounded border border-slate-300 px-2 py-1" />
+          </div>
+          <button type="button" (click)="addAsset()" class="rounded bg-blue-600 px-3 py-1 text-white cursor-pointer">Register Asset</button>
+          <div class="pt-2 border-t border-slate-100 space-y-1">
+            @for (a of assets(); track a.id) {
+              <div class="flex justify-between"><span>{{ a.assetCode }} - {{ a.name }} ({{ a.depreciationMethod }})</span><span class="tabular-nums">₹ {{ a.cost | number:'1.0-0' }}</span></div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-md p-4 text-xs">
+        <div class="font-semibold text-slate-800 mb-2">Manufacturing Production Orders ({{ orders().length }})</div>
+        @for (o of orders(); track o.id) {
+          <div class="flex justify-between py-1 border-b border-slate-100">
+            <span class="font-mono">{{ o.orderNumber }}</span>
+            <span>{{ o.orderDate }}</span>
+            <span>Qty: {{ o.producedQty }}</span>
+            <span class="tabular-nums">Cost: ₹ {{ o.totalProductionCost | number:'1.2-2' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  `,
+})
+export class OperationsComponent implements OnInit {
+  private readonly api = inject(ErpApiService);
+
+  readonly employees = signal<any[]>([]);
+  readonly assets = signal<any[]>([]);
+  readonly orders = signal<any[]>([]);
+
+  empForm = {
+    employeeCode: '',
+    fullName: '',
+    department: 'General',
+    designation: 'Staff',
+    joiningDate: new Date().toISOString().slice(0, 10),
+    basicSalary: 20000,
+    hra: 8000,
+    allowances: 2000,
+  };
+
+  assetForm = {
+    assetCode: '',
+    name: '',
+    category: 'Plant & Machinery',
+    acquisitionDate: new Date().toISOString().slice(0, 10),
+    cost: 100000,
+    salvageValue: 5000,
+    usefulLifeYears: 5,
+    method: 'SLM',
+  };
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.api.getEmployees().subscribe({ next: (d) => this.employees.set(d) });
+    this.api.getAssets().subscribe({ next: (d) => this.assets.set(d) });
+    this.api.getProductionOrders().subscribe({ next: (d) => this.orders.set(d) });
+  }
+
+  addEmployee(): void {
+    this.api.createEmployee(this.empForm).subscribe({
+      next: () => {
+        this.empForm.employeeCode = '';
+        this.empForm.fullName = '';
+        this.load();
+      },
+    });
+  }
+
+  addAsset(): void {
+    this.api.createAsset(this.assetForm).subscribe({
+      next: () => {
+        this.assetForm.assetCode = '';
+        this.assetForm.name = '';
+        this.load();
+      },
+    });
+  }
+}

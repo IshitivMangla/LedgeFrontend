@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  input, select, textarea {
+    font-size: 13px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
