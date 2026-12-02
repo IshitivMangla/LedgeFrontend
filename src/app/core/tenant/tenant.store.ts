@@ -8,6 +8,7 @@ export interface CompanyDto {
   stateCode: string;
   gstin?: string;
   baseCurrency: string;
+  dateFormat?: string;
 }
 
 export interface BranchDto {

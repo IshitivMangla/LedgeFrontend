@@ -3,11 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
 
 @Component({
   selector: 'app-ledgers',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiIconComponent],
+  imports: [CommonModule, FormsModule, UiIconComponent, CompanyDatePipe],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -68,19 +69,18 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
               <label class="block text-slate-600 mb-1">Credit Days</label>
               <input type="number" min="0" [(ngModel)]="form.creditDays" placeholder="30" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
             </div>
-            @if (!editingId()) {
-              <div>
-                <label class="block text-slate-600 mb-1">Opening Balance</label>
-                <input type="number" [(ngModel)]="form.openingBalance" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
-              </div>
-              <div>
-                <label class="block text-slate-600 mb-1">Dr / Cr</label>
-                <select [(ngModel)]="form.openingType" class="w-full rounded border border-slate-300 px-2 py-1.5">
-                  <option value="DR">DR</option>
-                  <option value="CR">CR</option>
-                </select>
-              </div>
-            }
+            <div>
+              <label class="block text-slate-600 mb-1">Opening Balance</label>
+              <input type="number" min="0" step="0.01" [(ngModel)]="form.openingBalance" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+              @if (editingId()) { <p class="mt-1 text-[10px] text-slate-500">Opening balance can be changed only before transactions are recorded.</p> }
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Dr / Cr</label>
+              <select [(ngModel)]="form.openingType" class="w-full rounded border border-slate-300 px-2 py-1.5">
+                <option value="DR">DR</option>
+                <option value="CR">CR</option>
+              </select>
+            </div>
             <div class="sm:col-span-2 md:col-span-4">
               <label class="block text-slate-600 mb-1">Description / Alias</label>
               <input [(ngModel)]="form.description" placeholder="Optional notes" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
@@ -100,6 +100,9 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
       @if (error()) {
         <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ error() }}</div>
       }
+
+      @if (statementLoading()) { <p role="status" class="text-sm text-slate-600">Loading ledger statement...</p> }
+      @if (statementError()) { <div role="alert" class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ statementError() }}</div> }
 
       <div class="bg-white border border-slate-200 rounded-md overflow-x-auto">
         <table class="w-full text-left text-xs">
@@ -160,7 +163,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
       </div>
 
       @if (statement(); as st) {
-        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+        <div id="ledger-statement" class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-sm font-semibold text-slate-900">Ledger Statement: {{ st.ledgerName }}</h2>
             <div class="flex items-center gap-3 text-xs">
@@ -188,7 +191,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
               <tbody class="divide-y divide-slate-100">
                 @for (e of st.entries; track $index) {
                   <tr>
-                    <td class="px-2 py-1.5 whitespace-nowrap">{{ e.voucherDate }}</td>
+                    <td class="px-2 py-1.5 whitespace-nowrap">{{ e.voucherDate | companyDate }}</td>
                     <td class="px-2 py-1.5 font-mono text-[11px]">{{ e.voucherNumber }}</td>
                     <td class="px-2 py-1.5">{{ e.voucherType }}</td>
                     <td class="px-2 py-1.5 text-slate-600">{{ e.narration }}</td>
@@ -214,6 +217,8 @@ export class LedgersComponent implements OnInit {
   readonly showForm = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly error = signal('');
+  readonly statementLoading = signal(false);
+  readonly statementError = signal('');
   search = '';
 
   form: any = this.blankForm();
@@ -273,6 +278,8 @@ export class LedgersComponent implements OnInit {
           description: this.form.description || null,
           creditLimit: this.form.creditLimit,
           creditDays: this.form.creditDays,
+          openingBalance: this.form.openingBalance,
+          openingType: this.form.openingType,
         })
       : this.api.createLedger(this.form);
     req$.subscribe({
@@ -293,7 +300,20 @@ export class LedgersComponent implements OnInit {
   }
 
   viewStatement(ledgerId: number): void {
-    this.api.getLedgerStatement(ledgerId).subscribe({ next: (s) => this.statement.set(s) });
+    this.statement.set(null);
+    this.statementError.set('');
+    this.statementLoading.set(true);
+    this.api.getLedgerStatement(ledgerId).subscribe({
+      next: result => {
+        this.statement.set(result);
+        this.statementLoading.set(false);
+        requestAnimationFrame(() => document.getElementById('ledger-statement')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      },
+      error: err => {
+        this.statementLoading.set(false);
+        this.statementError.set(err?.error?.message || 'Could not load this ledger statement.');
+      },
+    });
   }
 
   private blankForm() {

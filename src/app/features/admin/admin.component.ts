@@ -4,11 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TenantStore } from '../../core/tenant/tenant.store';
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, CompanyDatePipe],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -200,7 +202,7 @@ import { AuthService } from '../../core/auth/auth.service';
             </div>
             @for (fy of financialYears(); track fy.id) {
               <div class="flex justify-between items-center py-1 border-b border-slate-100">
-                <span>{{ fy.label }} ({{ fy.startDate }} to {{ fy.endDate }})</span>
+                <span>{{ fy.label }} ({{ fy.startDate | companyDate }} to {{ fy.endDate | companyDate }})</span>
                 <button
                   type="button"
                   (click)="toggleFyLock(fy.id, !fy.locked)"
@@ -386,7 +388,7 @@ import { AuthService } from '../../core/auth/auth.service';
             <tbody class="divide-y divide-slate-100">
               @for (a of auditLogs(); track a.id) {
                 <tr>
-                  <td class="px-3 py-2 text-slate-500">{{ a.createdAt | date:'short' }}</td>
+                  <td class="px-3 py-2 text-slate-500">{{ a.createdAt | companyDate:true }}</td>
                   <td class="px-3 py-2">{{ a.actorEmail }}</td>
                   <td class="px-3 py-2">{{ a.moduleName }}</td>
                   <td class="px-3 py-2 font-mono text-[11px]">{{ a.action }}</td>
@@ -403,6 +405,7 @@ import { AuthService } from '../../core/auth/auth.service';
 export class AdminComponent implements OnInit {
   private readonly api = inject(ErpApiService);
   private readonly auth = inject(AuthService);
+  private readonly tenant = inject(TenantStore);
   private readonly route = inject(ActivatedRoute);
 
   readonly tab = signal<'company' | 'data' | 'security'>('company');
@@ -487,6 +490,11 @@ export class AdminComponent implements OnInit {
     this.api.updateCurrentCompany(this.companyForm).subscribe({
       next: () => {
         this.companyMsg.set('Company profile updated.');
+        this.tenant.setCompanies(this.tenant.companies().map(company =>
+          company.id === this.tenant.companyId()
+            ? { ...company, dateFormat: this.companyForm.dateFormat }
+            : company
+        ));
         this.auth.loadTenantContext();
       },
       error: (err) => this.companyErr.set(err?.error?.message || 'Failed to update company'),
