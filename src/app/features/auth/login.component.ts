@@ -9,8 +9,8 @@ import { AuthService } from '../../core/auth/auth.service';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div class="w-full max-w-sm bg-white border border-slate-200 rounded-lg p-6">
+    <div class="login-page min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div class="login-panel w-full max-w-sm bg-white border border-slate-200 rounded-lg p-6">
         <div class="flex items-center gap-2.5 mb-5">
           <span class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-white font-semibold text-xs">LG</span>
           <div>
@@ -19,19 +19,19 @@ import { AuthService } from '../../core/auth/auth.service';
           </div>
         </div>
 
-        <div class="flex gap-2 mb-4 border-b border-slate-200 pb-2 text-xs">
+        <div class="account-tabs">
           <button
             type="button"
-            (click)="mode.set('login')"
+            [attr.aria-pressed]="mode() === 'login'" (click)="mode.set('login')"
             [class]="mode() === 'login' ? 'font-semibold text-blue-600' : 'text-slate-500'"
             class="cursor-pointer"
           >
             Sign In
           </button>
-          <span class="text-slate-300">|</span>
+
           <button
             type="button"
-            (click)="mode.set('register')"
+            [attr.aria-pressed]="mode() === 'register'" (click)="mode.set('register')"
             [class]="mode() === 'register' ? 'font-semibold text-blue-600' : 'text-slate-500'"
             class="cursor-pointer"
           >
@@ -42,12 +42,12 @@ import { AuthService } from '../../core/auth/auth.service';
         <form (ngSubmit)="submit()" class="space-y-3">
           @if (mode() === 'register') {
             <div>
-              <label class="block text-xs text-slate-600 mb-1">Full Name</label>
-              <input [(ngModel)]="fullName" name="fullName" required class="w-full rounded border border-slate-300 px-3 py-1.5" />
+              <label for="auth-fullName" class="block text-xs text-slate-600 mb-1">Full Name</label>
+              <input id="auth-fullName" [(ngModel)]="fullName" name="fullName" required class="w-full rounded border border-slate-300 px-3 py-1.5" />
             </div>
             <div>
-              <label class="block text-xs text-slate-600 mb-1">Phone</label>
-              <input [(ngModel)]="phone" name="phone" class="w-full rounded border border-slate-300 px-3 py-1.5" />
+              <label for="auth-phone" class="block text-xs text-slate-600 mb-1">Phone</label>
+              <input id="auth-phone" [(ngModel)]="phone" name="phone" class="w-full rounded border border-slate-300 px-3 py-1.5" />
             </div>
           }
           <div>
@@ -98,7 +98,6 @@ export class LoginComponent {
     req$.subscribe({
       next: () => {
         this.loading.set(false);
-        this.auth.loadTenantContext();
         void this.router.navigateByUrl('/dashboard');
       },
       error: (err) => {

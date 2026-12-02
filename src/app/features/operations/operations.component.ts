@@ -15,34 +15,75 @@ import { ErpApiService } from '../../core/api/erp-api.service';
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2">
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="font-semibold text-slate-800">Employees ({{ employees().length }})</div>
-          <div class="grid grid-cols-2 gap-2">
-            <input [(ngModel)]="empForm.employeeCode" placeholder="EMP01" class="rounded border border-slate-300 px-2 py-1" />
-            <input [(ngModel)]="empForm.fullName" placeholder="Full Name" class="rounded border border-slate-300 px-2 py-1" />
-            <input type="number" [(ngModel)]="empForm.basicSalary" placeholder="Basic ₹" class="rounded border border-slate-300 px-2 py-1" />
-            <input type="number" [(ngModel)]="empForm.hra" placeholder="HRA ₹" class="rounded border border-slate-300 px-2 py-1" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 mb-1">Employee Code</label>
+              <input [(ngModel)]="empForm.employeeCode" placeholder="EMP01" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Full Name</label>
+              <input [(ngModel)]="empForm.fullName" placeholder="Full Name" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Joining Date</label>
+              <input type="date" [(ngModel)]="empForm.joiningDate" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-600 mb-1">Basic (₹)</label>
+                <input type="number" min="0" [(ngModel)]="empForm.basicSalary" class="w-full rounded border border-slate-300 px-2 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-slate-600 mb-1">HRA (₹)</label>
+                <input type="number" min="0" [(ngModel)]="empForm.hra" class="w-full rounded border border-slate-300 px-2 py-1.5" />
+              </div>
+            </div>
           </div>
-          <button type="button" (click)="addEmployee()" class="rounded bg-blue-600 px-3 py-1 text-white cursor-pointer">Add Employee</button>
+          <button type="button" (click)="addEmployee()" class="rounded bg-blue-600 px-3.5 py-1.5 text-white font-medium hover:bg-blue-700 cursor-pointer">Add Employee</button>
           <div class="pt-2 border-t border-slate-100 space-y-1">
             @for (e of employees(); track e.id) {
-              <div class="flex justify-between"><span>{{ e.employeeCode }} - {{ e.fullName }}</span><span class="tabular-nums">Basic ₹ {{ e.basicSalary | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between py-0.5"><span>{{ e.employeeCode }} - {{ e.fullName }}</span><span class="tabular-nums">Basic ₹ {{ e.basicSalary | number:'1.0-0' }}</span></div>
             }
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2">
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="font-semibold text-slate-800">Fixed Assets ({{ assets().length }})</div>
-          <div class="grid grid-cols-2 gap-2">
-            <input [(ngModel)]="assetForm.assetCode" placeholder="CNC-01" class="rounded border border-slate-300 px-2 py-1" />
-            <input [(ngModel)]="assetForm.name" placeholder="Asset Name" class="rounded border border-slate-300 px-2 py-1" />
-            <input [(ngModel)]="assetForm.category" placeholder="Plant & Machinery" class="rounded border border-slate-300 px-2 py-1" />
-            <input type="number" [(ngModel)]="assetForm.cost" placeholder="Cost ₹" class="rounded border border-slate-300 px-2 py-1" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 mb-1">Asset Code</label>
+              <input [(ngModel)]="assetForm.assetCode" placeholder="CNC-01" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Asset Name</label>
+              <input [(ngModel)]="assetForm.name" placeholder="Asset Name" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Acquisition Date</label>
+              <input type="date" [(ngModel)]="assetForm.acquisitionDate" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Category</label>
+              <input [(ngModel)]="assetForm.category" placeholder="Plant & Machinery" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Cost (₹)</label>
+              <input type="number" min="0" [(ngModel)]="assetForm.cost" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Depreciation</label>
+              <select [(ngModel)]="assetForm.method" class="w-full rounded border border-slate-300 px-2.5 py-1.5">
+                <option value="SLM">SLM</option>
+                <option value="WDV">WDV</option>
+              </select>
+            </div>
           </div>
-          <button type="button" (click)="addAsset()" class="rounded bg-blue-600 px-3 py-1 text-white cursor-pointer">Register Asset</button>
+          <button type="button" (click)="addAsset()" class="rounded bg-blue-600 px-3.5 py-1.5 text-white font-medium hover:bg-blue-700 cursor-pointer">Register Asset</button>
           <div class="pt-2 border-t border-slate-100 space-y-1">
             @for (a of assets(); track a.id) {
-              <div class="flex justify-between"><span>{{ a.assetCode }} - {{ a.name }} ({{ a.depreciationMethod }})</span><span class="tabular-nums">₹ {{ a.cost | number:'1.0-0' }}</span></div>
+              <div class="flex justify-between py-0.5"><span>{{ a.assetCode }} - {{ a.name }} ({{ a.depreciationMethod }})</span><span class="tabular-nums">₹ {{ a.cost | number:'1.0-0' }}</span></div>
             }
           </div>
         </div>

@@ -11,9 +11,93 @@
 
   input, select, textarea {
     font-size: 13px;
+    background-color: #ffffff;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select {
+    min-height: 2.125rem;
+  }
+
+  input[type="date"] {
+    min-width: 9rem;
+    position: relative;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+    padding: 2px;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@theme {
+  --color-blue-50: #eaf4f3;
+  --color-blue-600: #116b68;
+  --color-blue-700: #0c534f;
+}
+
+:focus-visible { outline: 3px solid #268a86; outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: wait; }
+.workspace { background: #f4f7f7; }
+.workspace-nav { position: sticky; top: 0; height: 100dvh; background: #162e36; color: white; border: 0; }
+.workspace-nav > div { border-color: #345059; }
+.workspace-nav nav a { color: #d4e0e1; min-height: 36px; }
+.workspace-nav nav a:hover { background: #263f47; color: white; }
+.workspace-nav nav a[aria-current="page"] { background: #28524f; color: white; box-shadow: inset 3px 0 #73d3bf; }
+.workspace-nav .text-slate-900, .workspace-nav .text-slate-700 { color: white; }
+.workspace-nav .text-slate-400, .workspace-nav .text-slate-500 { color: #afc6ca; }
+.workspace main { min-width: 0; width: 100%; max-width: 108rem; margin-inline: auto; }
+.workspace h1 { font-size: clamp(1.25rem, 1.8vw, 1.65rem); letter-spacing: -.035em; line-height: 1.25; }
+.workspace h1 + p { margin-top: .35rem; }
+.workspace main .bg-white.border-slate-200 { border-radius: .7rem; box-shadow: 0 2px 5px #162e3608; }
+.workspace table { font-variant-numeric: tabular-nums; }
+.workspace thead th { color: #475b63; font-weight: 600; }
+.workspace tbody tr:hover { background: #f4faf9; }
+.workspace input, .workspace select { min-width: 0; max-width: 100%; }
+.mobile-bar { display: none; }
+@media (max-width: 63.99rem) {
+  .workspace { display: block; }
+  .mobile-bar { display: flex; align-items: center; justify-content: space-between; padding: .5rem 1rem; color: white; background: #162e36; }
+  .mobile-bar strong { font-size: 1.125rem; }
+  .mobile-bar button { padding: .5rem 1rem; border: 1px solid #648086; border-radius: .45rem; }
+  .workspace-nav { display: none; }
+  .workspace-nav.open { display: flex; position: static; height: auto; max-height: 75dvh; width: 100%; }
+  .workspace-nav > div:first-child { display: none; }
+}
+@media (max-width: 39.99rem) {
+  .workspace main, .workspace header { padding: .875rem; }
+  .workspace header > div { max-width: 100%; }
+  .workspace main .flex.justify-between { flex-wrap: wrap; gap: .5rem; }
+  .workspace main .grid > * { min-width: 0; }
+  .workspace .fixed.inset-0 > div { max-height: 90dvh; overflow: auto; }
+  .workspace main :is(th, td) { white-space: nowrap; }
+}
+
+.performance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .8rem; }
+.metric, .register-panel { background: white; border: 1px solid #d9e3e4; border-radius: .75rem; }
+.metric { display: grid; align-content: space-between; gap: 1.2rem; padding: 1rem; }
+.metric:hover, .register-row:hover { background: #eff8f6; }
+.metric-label { display: flex; gap: .5rem; align-items: center; color: #47636c; font-size: .8rem; }
+.metric strong { font-size: clamp(1.05rem, 1.6vw, 1.45rem); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.metric.primary-metric { background: #185854; color: white; }
+.primary-metric .metric-label { color: #d9efea; }
+.register-panel { overflow: hidden; }
+.register-panel h2 { padding: .9rem 1rem; font-weight: 650; }
+.register-row { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: .7rem 1rem; border-top: 1px solid #e5ecec; font-size: .82rem; }
+.register-row strong, .metric strong { font-variant-numeric: tabular-nums; }
+.register-row > span:last-child { color: #678781; font-size: 1.15rem; }
+
+.login-page { background: radial-gradient(ellipse at top left, #dceee9 0, transparent 60%), #f4f7f7; }
+.login-panel { padding: clamp(1.5rem, 4vw, 2rem); border-radius: 1rem; box-shadow: 0 16px 55px #173d4110; }
+.account-tabs { display: flex; gap: .25rem; padding: .25rem; border-radius: .5rem; background: #eef3f3; margin-bottom: 1.25rem; }
+.account-tabs button { flex: 1; padding: .5rem; font-size: .85rem; border-radius: .35rem; }
+.account-tabs button[aria-pressed="true"] { background: white; box-shadow: 0 1px 4px #162e3619; }

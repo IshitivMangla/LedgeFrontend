@@ -15,46 +15,79 @@ import { ErpApiService } from '../../core/api/erp-api.service';
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="font-semibold text-slate-800">Add Bank Account</div>
-          <div class="grid grid-cols-2 gap-2">
-            <input [(ngModel)]="acctForm.accountName" placeholder="Account Name" class="rounded border border-slate-300 px-2 py-1.5" />
-            <input [(ngModel)]="acctForm.bankName" placeholder="Bank Name" class="rounded border border-slate-300 px-2 py-1.5" />
-            <input [(ngModel)]="acctForm.accountNumber" placeholder="Account #" class="rounded border border-slate-300 px-2 py-1.5" />
-            <input [(ngModel)]="acctForm.ifscCode" placeholder="IFSC" class="rounded border border-slate-300 px-2 py-1.5" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 mb-1">Account Name</label>
+              <input [(ngModel)]="acctForm.accountName" placeholder="HDFC Current A/c" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Bank Name</label>
+              <input [(ngModel)]="acctForm.bankName" placeholder="HDFC Bank" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Account #</label>
+              <input [(ngModel)]="acctForm.accountNumber" placeholder="50200012345678" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">IFSC</label>
+              <input [(ngModel)]="acctForm.ifscCode" placeholder="HDFC0000123" class="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" />
+            </div>
           </div>
-          <button type="button" (click)="addAccount()" class="rounded bg-blue-600 px-3 py-1.5 text-white font-medium cursor-pointer">Save Bank Account</button>
+          <button type="button" (click)="addAccount()" class="rounded bg-blue-600 px-3.5 py-1.5 text-white font-medium hover:bg-blue-700 cursor-pointer">Save Bank Account</button>
 
           <div class="pt-2 border-t border-slate-100 space-y-1">
             @for (b of accounts(); track b.id) {
-              <div class="flex justify-between"><span>{{ b.accountName }} ({{ b.bankName }})</span><span class="font-mono text-[11px]">{{ b.accountNumber }}</span></div>
+              <div class="flex justify-between py-0.5"><span>{{ b.accountName }} ({{ b.bankName }})</span><span class="font-mono text-[11px]">{{ b.accountNumber }}</span></div>
             }
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
+        <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="font-semibold text-slate-800">Record Receipt / Payment</div>
-          <div class="grid grid-cols-2 gap-2">
-            <select [(ngModel)]="txType" class="rounded border border-slate-300 px-2 py-1.5">
-              <option value="RECEIPT">Receipt (Money In)</option>
-              <option value="PAYMENT">Payment (Money Out)</option>
-            </select>
-            <select [(ngModel)]="txForm.bankAccountId" class="rounded border border-slate-300 px-2 py-1.5">
-              <option [ngValue]="null">Cash-in-Hand</option>
-              @for (b of accounts(); track b.id) {
-                <option [ngValue]="b.id">{{ b.accountName }}</option>
-              }
-            </select>
-            <select [(ngModel)]="txForm.partyLedgerId" class="rounded border border-slate-300 px-2 py-1.5">
-              @for (l of ledgers(); track l.id) {
-                <option [ngValue]="l.id">{{ l.name }}</option>
-              }
-            </select>
-            <input type="number" [(ngModel)]="txForm.amount" placeholder="Amount ₹" class="rounded border border-slate-300 px-2 py-1.5" />
-            <input type="date" [(ngModel)]="txForm.date" class="rounded border border-slate-300 px-2 py-1.5" />
-            <input [(ngModel)]="txForm.referenceNo" placeholder="UTR / Cheque #" class="rounded border border-slate-300 px-2 py-1.5" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-slate-600 mb-1">Voucher Type</label>
+              <select [(ngModel)]="txType" class="w-full rounded border border-slate-300 px-2 py-1.5">
+                <option value="RECEIPT">Receipt (Money In)</option>
+                <option value="PAYMENT">Payment (Money Out)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Bank / Cash Account</label>
+              <select [(ngModel)]="txForm.bankAccountId" class="w-full rounded border border-slate-300 px-2 py-1.5">
+                <option [ngValue]="null">Cash-in-Hand</option>
+                @for (b of accounts(); track b.id) {
+                  <option [ngValue]="b.id">{{ b.accountName }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Party / Ledger</label>
+              <select [(ngModel)]="txForm.partyLedgerId" class="w-full rounded border border-slate-300 px-2 py-1.5">
+                @if (ledgers().length === 0) {
+                  <option [ngValue]="0">-- Loading ledgers --</option>
+                }
+                @for (l of ledgers(); track l.id) {
+                  <option [ngValue]="l.id">{{ l.name }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Amount (₹)</label>
+              <input type="number" min="0" step="0.01" [(ngModel)]="txForm.amount" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">Date</label>
+              <input type="date" [(ngModel)]="txForm.date" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">UTR / Cheque #</label>
+              <input [(ngModel)]="txForm.referenceNo" placeholder="UTR / Ref #" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+            </div>
           </div>
-          <button type="button" (click)="postTx()" class="rounded bg-blue-600 px-3 py-1.5 text-white font-medium cursor-pointer">Post Voucher</button>
+          <button type="button" (click)="postTx()" class="rounded bg-blue-600 px-3.5 py-1.5 text-white font-medium hover:bg-blue-700 cursor-pointer">Post Voucher</button>
         </div>
       </div>
 

@@ -179,13 +179,24 @@ import { AuthService } from '../../core/auth/auth.service';
           </div>
 
           <!-- Financial Years -->
-          <div class="bg-white border border-slate-200 rounded-md p-4 space-y-2.5">
+          <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
             <div class="font-semibold text-slate-800">Financial Years ({{ financialYears().length }})</div>
-            <div class="grid grid-cols-4 gap-1.5">
-              <input [(ngModel)]="fyForm.label" placeholder="FY 2027-28" class="rounded border border-slate-300 px-2 py-1" />
-              <input type="date" [(ngModel)]="fyForm.startDate" class="rounded border border-slate-300 px-2 py-1" />
-              <input type="date" [(ngModel)]="fyForm.endDate" class="rounded border border-slate-300 px-2 py-1" />
-              <button type="button" (click)="addFy()" class="rounded border border-slate-300 px-2 py-1 hover:bg-slate-50 cursor-pointer">Add FY</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+              <div>
+                <label class="block text-slate-600 mb-1">FY Label</label>
+                <input [(ngModel)]="fyForm.label" placeholder="FY 2027-28" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-slate-600 mb-1">Start Date</label>
+                <input type="date" [(ngModel)]="fyForm.startDate" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-slate-600 mb-1">End Date</label>
+                <input type="date" [(ngModel)]="fyForm.endDate" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+              </div>
+              <div class="flex justify-end">
+                <button type="button" (click)="addFy()" class="w-full sm:w-auto rounded bg-blue-600 px-3.5 py-1.5 text-white font-medium hover:bg-blue-700 cursor-pointer">Add FY</button>
+              </div>
             </div>
             @for (fy of financialYears(); track fy.id) {
               <div class="flex justify-between items-center py-1 border-b border-slate-100">
@@ -415,7 +426,7 @@ export class AdminComponent implements OnInit {
     gstRegistrationType: 'REGULAR', baseCurrency: 'INR', decimalPrecision: 2, dateFormat: 'dd-MM-yyyy',
   };
   branchForm = { code: '', name: '' };
-  fyForm = { label: '', startDate: '', endDate: '' };
+  fyForm = { label: '', startDate: '2026-04-01', endDate: '2027-03-31' };
 
   importForm = {
     entityType: 'CUSTOMERS',

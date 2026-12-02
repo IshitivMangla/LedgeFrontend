@@ -2,14 +2,15 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
+import { UiIconComponent } from '../../shared/ui/ui-icon.component';
 
 @Component({
   selector: 'app-vouchers',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UiIconComponent],
   template: `
     <div class="space-y-4">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-base font-semibold text-slate-900">Vouchers &amp; Journal Entries</h1>
           <p class="text-xs text-slate-500">All 16 voucher types with strict double-entry validation and reversal support.</p>
@@ -17,48 +18,55 @@ import { ErpApiService } from '../../core/api/erp-api.service';
         <button
           type="button"
           (click)="showForm.set(!showForm())"
-          class="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+          class="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
         >
-          + New Voucher
+          <app-icon name="plus" cls="w-3.5 h-3.5" />
+          <span>New Voucher</span>
         </button>
       </div>
 
       @if (showForm()) {
         <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
             <div>
-              <label class="block text-xs text-slate-600 mb-1">Voucher Type</label>
+              <label class="block text-slate-600 mb-1">Voucher Type</label>
               <select [(ngModel)]="form.voucherTypeCode" class="w-full rounded border border-slate-300 px-2 py-1.5">
+                @if (voucherTypes().length === 0) {
+                  <option value="JOURNAL">Journal</option>
+                }
                 @for (vt of voucherTypes(); track vt.id) {
                   <option [value]="vt.code">{{ vt.name }}</option>
                 }
               </select>
             </div>
             <div>
-              <label class="block text-xs text-slate-600 mb-1">Date</label>
+              <label class="block text-slate-600 mb-1">Voucher Date</label>
               <input type="date" [(ngModel)]="form.voucherDate" class="w-full rounded border border-slate-300 px-2 py-1.5" />
             </div>
             <div class="md:col-span-2">
-              <label class="block text-xs text-slate-600 mb-1">Narration</label>
-              <input [(ngModel)]="form.narration" placeholder="Narration" class="w-full rounded border border-slate-300 px-2 py-1.5" />
+              <label class="block text-slate-600 mb-1">Narration</label>
+              <input [(ngModel)]="form.narration" placeholder="Narration" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
             </div>
           </div>
 
-          <div class="border border-slate-200 rounded overflow-hidden">
+          <div class="border border-slate-200 rounded overflow-x-auto">
             <table class="w-full text-xs">
               <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
                 <tr>
                   <th class="px-2.5 py-1.5 text-left">Ledger</th>
                   <th class="px-2.5 py-1.5 text-right w-36">Debit (₹)</th>
                   <th class="px-2.5 py-1.5 text-right w-36">Credit (₹)</th>
-                  <th class="px-2.5 py-1.5 w-16"></th>
+                  <th class="px-2.5 py-1.5 w-14 text-center">Del</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
                 @for (line of form.lines; track $index) {
                   <tr>
-                    <td class="px-2 py-1.5">
+                    <td class="px-2 py-1.5 min-w-[200px]">
                       <select [(ngModel)]="line.ledgerId" class="w-full rounded border border-slate-300 px-2 py-1">
+                        @if (ledgers().length === 0) {
+                          <option [ngValue]="0">-- No ledgers loaded --</option>
+                        }
                         @for (l of ledgers(); track l.id) {
                           <option [ngValue]="l.id">{{ l.name }} ({{ l.code }})</option>
                         }
@@ -72,7 +80,9 @@ import { ErpApiService } from '../../core/api/erp-api.service';
                     </td>
                     <td class="px-2 py-1.5 text-center">
                       @if (form.lines.length > 2) {
-                        <button type="button" (click)="removeLine($index)" class="text-red-600 text-xs">Del</button>
+                        <button type="button" (click)="removeLine($index)" class="p-1.5 rounded text-red-600 hover:bg-red-50 cursor-pointer" title="Remove row">
+                          <app-icon name="trash" cls="w-3.5 h-3.5" />
+                        </button>
                       }
                     </td>
                   </tr>
@@ -81,22 +91,26 @@ import { ErpApiService } from '../../core/api/erp-api.service';
             </table>
           </div>
 
-          <div class="flex items-center justify-between text-xs">
-            <button type="button" (click)="addLine()" class="text-blue-600 hover:underline cursor-pointer">+ Add Line</button>
-            <div class="flex items-center gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <button type="button" (click)="addLine()" class="inline-flex items-center gap-1 text-blue-600 hover:underline cursor-pointer">
+              <app-icon name="plus" cls="w-3.5 h-3.5" />
+              <span>Add Line</span>
+            </button>
+            <div class="flex flex-wrap items-center gap-4">
               <span class="tabular-nums">Total Dr: <strong>₹ {{ totalDebit() | number:'1.2-2' }}</strong></span>
               <span class="tabular-nums">Total Cr: <strong>₹ {{ totalCredit() | number:'1.2-2' }}</strong></span>
               <button
                 type="button"
                 (click)="submit()"
-                class="rounded bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 cursor-pointer"
+                class="inline-flex items-center gap-1.5 rounded bg-blue-600 px-4 py-1.5 font-medium text-white hover:bg-blue-700 cursor-pointer"
               >
-                Post Voucher
+                <app-icon name="check" cls="w-3.5 h-3.5" />
+                <span>Post Voucher</span>
               </button>
             </div>
           </div>
           @if (error()) {
-            <p class="text-xs text-red-600">{{ error() }}</p>
+            <p class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ error() }}</p>
           }
         </div>
       }
@@ -117,7 +131,7 @@ import { ErpApiService } from '../../core/api/erp-api.service';
           <tbody class="divide-y divide-slate-100">
             @for (v of vouchers(); track v.id) {
               <tr class="hover:bg-slate-50">
-                <td class="px-3 py-2">{{ v.voucherDate }}</td>
+                <td class="px-3 py-2 whitespace-nowrap">{{ v.voucherDate }}</td>
                 <td class="px-3 py-2 font-mono text-[11px] font-medium">{{ v.voucherNumber }}</td>
                 <td class="px-3 py-2">{{ v.voucherType?.name }}</td>
                 <td class="px-3 py-2 text-slate-600">{{ v.narration }}</td>
@@ -127,7 +141,15 @@ import { ErpApiService } from '../../core/api/erp-api.service';
                 <td class="px-3 py-2 text-right tabular-nums">₹ {{ v.totalDebit | number:'1.2-2' }}</td>
                 <td class="px-3 py-2 text-right">
                   @if (v.status === 'POSTED') {
-                    <button type="button" (click)="reverse(v.id)" class="text-amber-700 hover:underline cursor-pointer">Reverse</button>
+                    <button
+                      type="button"
+                      (click)="reverse(v.id)"
+                      class="inline-flex items-center gap-1 rounded border border-amber-200 bg-white px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50 cursor-pointer"
+                      title="Create reversal voucher"
+                    >
+                      <app-icon name="refresh" cls="w-3.5 h-3.5" />
+                      <span>Reverse</span>
+                    </button>
                   }
                 </td>
               </tr>

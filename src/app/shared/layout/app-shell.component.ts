@@ -1,35 +1,37 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantStore } from '../../core/tenant/tenant.store';
+import { UiIconComponent, UiIconName } from '../ui/ui-icon.component';
 
 interface NavGroup {
   label: string;
-  items: Array<{ label: string; path: string }>;
+  items: Array<{ label: string; path: string; icon: UiIconName }>;
 }
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, UiIconComponent],
   template: `
-    <div class="min-h-screen flex bg-slate-50 text-slate-900">
-      <!-- Left Navigation Sidebar -->
-      <aside class="w-60 shrink-0 bg-white border-r border-slate-200 flex flex-col">
-        <div class="h-13 px-4 flex items-center justify-between border-b border-slate-200">
-          <div class="flex items-center gap-2">
-            <span class="inline-flex h-7 w-7 items-center justify-center rounded-md bg-blue-600 text-white font-semibold text-xs">LG</span>
-            <div>
-              <div class="text-sm font-semibold tracking-tight text-slate-900">Ledge</div>
-              <div class="text-[11px] text-slate-500 -mt-0.5">Accounting &amp; GST ERP</div>
-            </div>
+    <div class="workspace min-h-screen flex bg-slate-50 text-slate-900">
+      <div class="mobile-bar">
+        <strong>Ledge</strong>
+        <button type="button" aria-controls="workspace-nav" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">{{ menuOpen() ? 'Close menu' : 'Menu' }}</button>
+      </div>
+      <aside id="workspace-nav" [class.open]="menuOpen()" class="workspace-nav w-60 shrink-0 bg-white border-r border-slate-200 flex flex-col">
+        <div class="h-14 px-4 flex items-center gap-2.5 border-b border-slate-200">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-white font-semibold text-xs">LG</span>
+          <div>
+            <div class="text-sm font-semibold tracking-tight text-slate-900">Ledge</div>
+            <div class="text-[11px] text-slate-500 -mt-0.5">Accounting &amp; GST ERP</div>
           </div>
         </div>
 
-        <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        <nav aria-label="Workspace navigation" class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
           @for (group of navGroups; track group.label) {
             <div>
               <div class="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -38,11 +40,12 @@ interface NavGroup {
               <div class="space-y-0.5">
                 @for (item of group.items; track item.path) {
                   <a
-                    [routerLink]="item.path"
+                    [routerLink]="item.path" (click)="menuOpen.set(false)" ariaCurrentWhenActive="page"
                     routerLinkActive="bg-blue-50 text-blue-700 font-medium"
-                    class="block px-2.5 py-1.5 rounded-md text-[13px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                    class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
                   >
-                    {{ item.label }}
+                    <app-icon [name]="item.icon" cls="w-4 h-4 shrink-0 opacity-80" />
+                    <span class="truncate">{{ item.label }}</span>
                   </a>
                 }
               </div>
@@ -50,94 +53,110 @@ interface NavGroup {
           }
         </nav>
 
-        <div class="p-3 border-t border-slate-200 text-xs text-slate-500">
-          <div class="font-medium text-slate-700 truncate">{{ auth.userName() || auth.userEmail() }}</div>
-          <button
-            type="button"
-            (click)="auth.logout()"
-            class="mt-1.5 text-slate-500 hover:text-slate-900 underline cursor-pointer"
-          >
-            Sign out
-          </button>
+        <div class="p-3 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-medium text-slate-700 truncate">{{ auth.userName() || auth.userEmail() }}</div>
+            <button
+              type="button"
+              (click)="auth.logout()"
+              class="mt-1 text-slate-500 hover:text-slate-900 underline cursor-pointer"
+            >
+              Sign out
+            </button>
+          </div>
         </div>
       </aside>
 
       <!-- Main Column -->
       <div class="flex-1 min-w-0 flex flex-col">
-        <!-- Compact Top Bar -->
-        <header class="h-13 bg-white border-b border-slate-200 px-5 flex items-center justify-between gap-4">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <label class="text-xs text-slate-500">Company</label>
-            <select
-              class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
-              [ngModel]="tenant.companyId()"
-              (ngModelChange)="onCompanyChange($event)"
-            >
-              @for (c of tenant.companies(); track c.id) {
-                <option [ngValue]="c.id">{{ c.name }} ({{ c.stateCode }})</option>
-              }
-            </select>
-
-            @if (tenant.branches().length > 0) {
-              <label class="text-xs text-slate-500 ml-2">Branch</label>
+        <!-- Top Context Bar -->
+        <header class="min-h-14 bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <label class="text-xs text-slate-500">Company</label>
               <select
-                class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
-                [ngModel]="tenant.branchId()"
-                (ngModelChange)="tenant.selectBranch($event)"
+                aria-label="Company" class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800"
+                [ngModel]="tenant.companyId()"
+                (ngModelChange)="onCompanyChange($event)"
               >
-                @for (b of tenant.branches(); track b.id) {
-                  <option [ngValue]="b.id">{{ b.name }}</option>
+                @if (tenant.companies().length === 0) {
+                  <option [ngValue]="null">No Company</option>
+                }
+                @for (c of tenant.companies(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.name }} ({{ c.stateCode }})</option>
                 }
               </select>
+            </div>
+
+            @if (tenant.branches().length > 0) {
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs text-slate-500">Branch</label>
+                <select
+                  class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                  aria-label="Branch" [ngModel]="tenant.branchId()"
+                  (ngModelChange)="tenant.selectBranch($event)"
+                >
+                  @for (b of tenant.branches(); track b.id) {
+                    <option [ngValue]="b.id">{{ b.name }}</option>
+                  }
+                </select>
+              </div>
             }
 
             @if (tenant.financialYears().length > 0) {
-              <label class="text-xs text-slate-500 ml-2">FY</label>
-              <select
-                class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
-                [ngModel]="tenant.financialYearId()"
-                (ngModelChange)="tenant.selectFinancialYear($event)"
-              >
-                @for (fy of tenant.financialYears(); track fy.id) {
-                  <option [ngValue]="fy.id">{{ fy.label }}</option>
-                }
-              </select>
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs text-slate-500">FY</label>
+                <select
+                  class="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                  aria-label="Financial year" [ngModel]="tenant.financialYearId()"
+                  (ngModelChange)="tenant.selectFinancialYear($event)"
+                >
+                  @for (fy of tenant.financialYears(); track fy.id) {
+                    <option [ngValue]="fy.id">{{ fy.label }}</option>
+                  }
+                </select>
+              </div>
             }
+          </div>
 
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               (click)="showNewCompany.set(true)"
-              class="ml-2 rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
+              class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
-              + New Company
+              <app-icon name="plus" cls="w-3.5 h-3.5" />
+              <span>New Company</span>
             </button>
             @if (tenant.activeCompany()) {
               <a
                 routerLink="/admin"
                 [queryParams]="{ tab: 'company' }"
-                class="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Edit Company
+                <app-icon name="building" cls="w-3.5 h-3.5" />
+                <span>Edit Company</span>
               </a>
               <a
                 routerLink="/admin"
                 [queryParams]="{ tab: 'data' }"
-                class="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Import / Export
+                <app-icon name="upload" cls="w-3.5 h-3.5" />
+                <span>Import / Export</span>
               </a>
             }
-          </div>
-
-          <div class="hidden md:flex items-center gap-3 text-[11px] text-slate-400">
-            <span>Ctrl+N Invoice</span>
-            <span>Ctrl+F Search</span>
+            <span class="hidden xl:inline-block text-[11px] text-slate-400 pl-2">Ctrl+N Invoice</span>
           </div>
         </header>
 
         <!-- Page Content -->
-        <main class="flex-1 p-5 overflow-y-auto">
-          @if (!tenant.activeCompany()) {
+        <main id="workspace-content" tabindex="-1" class="flex-1 p-5 overflow-y-auto">
+          @if (auth.contextBusy()) {
+            <p role="status">Loading workspace...</p>
+          } @else if (auth.contextError()) {
+            <p role="alert">{{ auth.contextError() }} <button class="underline" (click)="auth.loadTenantContext()">Retry</button></p>
+          } @else if (!tenant.activeCompany()) {
             <div class="max-w-lg mx-auto mt-10 bg-white border border-slate-200 rounded-lg p-6">
               <h2 class="text-base font-semibold text-slate-900">Create your first company</h2>
               <p class="text-xs text-slate-500 mt-1">
@@ -146,13 +165,14 @@ interface NavGroup {
               <button
                 type="button"
                 (click)="showNewCompany.set(true)"
-                class="mt-4 rounded-md bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
+                class="mt-4 inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
               >
-                Create Company
+                <app-icon name="plus" cls="w-3.5 h-3.5" />
+                <span>Create Company</span>
               </button>
             </div>
           } @else {
-            <router-outlet />
+            @for (key of [contextKey()]; track key) { <router-outlet /> }
           }
         </main>
       </div>
@@ -161,14 +181,21 @@ interface NavGroup {
     <!-- New Company Modal -->
     @if (showNewCompany()) {
       <div class="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-        <div class="bg-white border border-slate-200 rounded-lg w-full max-w-md p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-900">Create Company</h3>
-            <button type="button" (click)="showNewCompany.set(false)" class="text-slate-400 hover:text-slate-700 text-xs">Esc</button>
+        <div role="dialog" aria-labelledby="new-company-title" class="bg-white border border-slate-200 rounded-lg w-full max-w-md p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <h3 id="new-company-title" class="text-sm font-semibold text-slate-900">Create Company</h3>
+            <button
+              type="button"
+              (click)="showNewCompany.set(false)"
+              aria-label="Close"
+              class="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+            >
+              <app-icon name="x" cls="w-4 h-4" />
+            </button>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs text-slate-600 mb-1">Code</label>
+              <label class="block text-xs text-slate-600 mb-1">Company Code</label>
               <input [(ngModel)]="newCo.code" placeholder="ACME01" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
             </div>
             <div>
@@ -185,15 +212,15 @@ interface NavGroup {
             </div>
             <div>
               <label class="block text-xs text-slate-600 mb-1">GSTIN (optional)</label>
-              <input [(ngModel)]="newCo.gstin" placeholder="27AABCS1429B1ZS" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
+              <input [(ngModel)]="newCo.gstin" placeholder="27AABCS1429B1ZS" class="w-full rounded border border-slate-300 px-2.5 py-1.5 font-mono" />
             </div>
           </div>
           @if (companyError()) {
             <p class="text-xs text-red-600">{{ companyError() }}</p>
           }
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" (click)="showNewCompany.set(false)" class="rounded border border-slate-300 px-3 py-1.5 text-xs">Cancel</button>
-            <button type="button" (click)="createCompany()" class="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700">Create</button>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" (click)="showNewCompany.set(false)" class="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer">Cancel</button>
+            <button type="button" (click)="createCompany()" class="rounded bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer">Create</button>
           </div>
         </div>
       </div>
@@ -206,6 +233,8 @@ export class AppShellComponent implements OnInit {
   private readonly api = inject(ErpApiService);
   private readonly router = inject(Router);
 
+  readonly contextKey = computed(() => [this.tenant.companyId(), this.tenant.branchId(), this.tenant.financialYearId()].join('/'));
+  readonly menuOpen = signal(false);
   readonly showNewCompany = signal(false);
   readonly companyError = signal('');
 
@@ -214,44 +243,44 @@ export class AppShellComponent implements OnInit {
   readonly navGroups: NavGroup[] = [
     {
       label: 'Overview',
-      items: [{ label: 'Dashboard', path: '/dashboard' }],
+      items: [{ label: 'Dashboard', path: '/dashboard', icon: 'dashboard' }],
     },
     {
       label: 'Accounting',
       items: [
-        { label: 'Chart of Accounts', path: '/accounting/ledgers' },
-        { label: 'Vouchers & Journal', path: '/accounting/vouchers' },
-        { label: 'Financial Statements', path: '/accounting/statements' },
+        { label: 'Chart of Accounts', path: '/accounting/ledgers', icon: 'ledger' },
+        { label: 'Vouchers & Journal', path: '/accounting/vouchers', icon: 'voucher' },
+        { label: 'Financial Statements', path: '/accounting/statements', icon: 'statement' },
       ],
     },
     {
       label: 'Sales & Purchases',
       items: [
-        { label: 'Customers', path: '/sales/customers' },
-        { label: 'Sales Invoices', path: '/sales/invoices' },
-        { label: 'Suppliers', path: '/purchases/suppliers' },
-        { label: 'Purchase Invoices', path: '/purchases/invoices' },
+        { label: 'Customers', path: '/sales/customers', icon: 'users' },
+        { label: 'Sales Invoices', path: '/sales/invoices', icon: 'invoice' },
+        { label: 'Suppliers', path: '/purchases/suppliers', icon: 'users' },
+        { label: 'Purchase Invoices', path: '/purchases/invoices', icon: 'invoice' },
       ],
     },
     {
       label: 'Inventory & Tax',
       items: [
-        { label: 'Products & Stock', path: '/inventory' },
-        { label: 'GST, E-Invoice & Rules', path: '/gst' },
+        { label: 'Products & Stock', path: '/inventory', icon: 'box' },
+        { label: 'GST, E-Invoice & Rules', path: '/gst', icon: 'receipt' },
       ],
     },
     {
       label: 'Logistics & Finance',
       items: [
-        { label: 'Transportation & Freight', path: '/transportation' },
-        { label: 'Banking & Reconciliation', path: '/banking' },
+        { label: 'Transportation & Freight', path: '/transportation', icon: 'truck' },
+        { label: 'Banking & Reconciliation', path: '/banking', icon: 'bank' },
       ],
     },
     {
       label: 'Operations & Admin',
       items: [
-        { label: 'Payroll, Mfg, Assets & AI', path: '/operations' },
-        { label: 'Users, Roles & Audit', path: '/admin' },
+        { label: 'Payroll, Mfg, Assets & AI', path: '/operations', icon: 'cog' },
+        { label: 'Users, Roles & Audit', path: '/admin', icon: 'shield' },
       ],
     },
   ];
@@ -260,7 +289,8 @@ export class AppShellComponent implements OnInit {
     this.auth.loadTenantContext();
   }
 
-  onCompanyChange(companyId: number): void {
+  onCompanyChange(companyId: number | null): void {
+    if (!companyId) return;
     const found = this.tenant.companies().find((c) => c.id === companyId) ?? null;
     this.tenant.selectCompany(found);
     if (found) {
@@ -282,6 +312,11 @@ export class AppShellComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   onShortcut(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.menuOpen()) {
+      this.menuOpen.set(false);
+      document.querySelector<HTMLButtonElement>('.mobile-bar button')?.focus();
+      return;
+    }
     if (event.ctrlKey && event.key.toLowerCase() === 'n') {
       event.preventDefault();
       void this.router.navigateByUrl('/sales/invoices');

@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, Subscription, forkJoin, tap } from 'rxjs';
 import { CompanyDto, BranchDto, FinancialYearDto, TenantStore } from '../tenant/tenant.store';
 
 export interface AuthResponse {
@@ -53,31 +53,58 @@ export class AuthService {
       .pipe(tap((res) => this.persistSession(res)));
   }
 
+  readonly contextBusy = signal(true);
+  readonly contextError = signal('');
+  private companiesRequest?: Subscription;
+  private metadataRequest?: Subscription;
+
   loadTenantContext(): void {
     if (!this.isAuthenticated()) {
       return;
     }
-    this.http.get<CompanyDto[]>('/api/v1/companies').subscribe({
+    this.companiesRequest?.unsubscribe();
+    this.metadataRequest?.unsubscribe();
+    this.contextBusy.set(true);
+    this.contextError.set('');
+    this.companiesRequest = this.http.get<CompanyDto[]>('/api/v1/companies').subscribe({
       next: (companies) => {
         this.tenant.setCompanies(companies);
         const active = this.tenant.activeCompany();
         if (active) {
           this.refreshCompanyMetadata();
+        } else {
+          this.contextBusy.set(false);
         }
       },
+      error: () => this.contextFailed(),
     });
   }
 
   refreshCompanyMetadata(): void {
-    this.http.get<BranchDto[]>('/api/v1/companies/current/branches').subscribe({
-      next: (branches) => this.tenant.setBranches(branches),
-    });
-    this.http.get<FinancialYearDto[]>('/api/v1/companies/current/financial-years').subscribe({
-      next: (fys) => this.tenant.setFinancialYears(fys),
+    this.metadataRequest?.unsubscribe();
+    this.contextBusy.set(true);
+    this.contextError.set('');
+    this.metadataRequest = forkJoin({
+      branches: this.http.get<BranchDto[]>('/api/v1/companies/current/branches'),
+      years: this.http.get<FinancialYearDto[]>('/api/v1/companies/current/financial-years'),
+    }).subscribe({
+      next: ({ branches, years }) => {
+        this.tenant.setBranches(branches);
+        this.tenant.setFinancialYears(years);
+        this.contextBusy.set(false);
+      },
+      error: () => this.contextFailed(),
     });
   }
 
+  private contextFailed(): void {
+    this.contextBusy.set(false);
+    this.contextError.set('Could not load the accounting workspace.');
+  }
+
   logout(): void {
+    this.metadataRequest?.unsubscribe();
+    this.companiesRequest?.unsubscribe();
     const rt = this._refreshToken();
     if (rt) {
       this.http.post('/api/v1/auth/logout', { refreshToken: rt }).subscribe({ error: () => {} });

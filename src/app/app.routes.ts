@@ -1,44 +1,29 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { AppShellComponent } from './shared/layout/app-shell.component';
-import { LoginComponent } from './features/auth/login.component';
-import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { LedgersComponent } from './features/accounting/ledgers.component';
-import { VouchersComponent } from './features/accounting/vouchers.component';
-import { StatementsComponent } from './features/accounting/statements.component';
-import { CustomersComponent } from './features/sales/customers.component';
-import { SalesInvoicesComponent } from './features/sales/sales-invoices.component';
-import { SuppliersComponent } from './features/purchases/suppliers.component';
-import { PurchaseInvoicesComponent } from './features/purchases/purchase-invoices.component';
-import { InventoryComponent } from './features/inventory/inventory.component';
-import { GstComponent } from './features/gst/gst.component';
-import { TransportationComponent } from './features/transportation/transportation.component';
-import { BankingComponent } from './features/banking/banking.component';
-import { OperationsComponent } from './features/operations/operations.component';
-import { AdminComponent } from './features/admin/admin.component';
 
 export const routes: Routes = [
-  { path: 'login', component: LoginComponent },
+  { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent) },
   {
     path: '',
     component: AppShellComponent,
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', component: DashboardComponent },
-      { path: 'accounting/ledgers', component: LedgersComponent },
-      { path: 'accounting/vouchers', component: VouchersComponent },
-      { path: 'accounting/statements', component: StatementsComponent },
-      { path: 'sales/customers', component: CustomersComponent },
-      { path: 'sales/invoices', component: SalesInvoicesComponent },
-      { path: 'purchases/suppliers', component: SuppliersComponent },
-      { path: 'purchases/invoices', component: PurchaseInvoicesComponent },
-      { path: 'inventory', component: InventoryComponent },
-      { path: 'gst', component: GstComponent },
-      { path: 'transportation', component: TransportationComponent },
-      { path: 'banking', component: BankingComponent },
-      { path: 'operations', component: OperationsComponent },
-      { path: 'admin', component: AdminComponent },
+      { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
+      { path: 'accounting/ledgers', loadComponent: () => import('./features/accounting/ledgers.component').then(m => m.LedgersComponent) },
+      { path: 'accounting/vouchers', loadComponent: () => import('./features/accounting/vouchers.component').then(m => m.VouchersComponent) },
+      { path: 'accounting/statements', loadComponent: () => import('./features/accounting/statements.component').then(m => m.StatementsComponent) },
+      { path: 'sales/customers', loadComponent: () => import('./features/sales/customers.component').then(m => m.CustomersComponent) },
+      { path: 'sales/invoices', loadComponent: () => import('./features/sales/sales-invoices.component').then(m => m.SalesInvoicesComponent) },
+      { path: 'purchases/suppliers', loadComponent: () => import('./features/purchases/suppliers.component').then(m => m.SuppliersComponent) },
+      { path: 'purchases/invoices', loadComponent: () => import('./features/purchases/purchase-invoices.component').then(m => m.PurchaseInvoicesComponent) },
+      { path: 'inventory', loadComponent: () => import('./features/inventory/inventory.component').then(m => m.InventoryComponent) },
+      { path: 'gst', loadComponent: () => import('./features/gst/gst.component').then(m => m.GstComponent) },
+      { path: 'transportation', loadComponent: () => import('./features/transportation/transportation.component').then(m => m.TransportationComponent) },
+      { path: 'banking', loadComponent: () => import('./features/banking/banking.component').then(m => m.BankingComponent) },
+      { path: 'operations', loadComponent: () => import('./features/operations/operations.component').then(m => m.OperationsComponent) },
+      { path: 'admin', loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent) },
     ],
   },
   { path: '**', redirectTo: '' },

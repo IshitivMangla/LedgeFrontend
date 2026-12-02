@@ -54,6 +54,10 @@ export class TenantStore {
   }
 
   selectCompany(company: CompanyDto | null): void {
+    if (this.companyId() !== (company?.id ?? null)) {
+      this.setBranches([]);
+      this.setFinancialYears([]);
+    }
     this._activeCompany.set(company);
     if (company) {
       localStorage.setItem('bb_company_id', String(company.id));

@@ -1,98 +1,68 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { UiIconComponent, UiIconName } from '../../shared/ui/ui-icon.component';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink, UiIconComponent],
   template: `
     <div class="space-y-5">
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-lg font-semibold text-slate-900">Business Overview</h1>
-          <p class="text-xs text-slate-500">Live figures reconciled from double-entry accounting, inventory, GST &amp; logistics.</p>
+          <p class="text-xs text-slate-500">Financial performance and operating balances for the selected company.</p>
         </div>
         <button
           type="button"
-          (click)="load()"
+          (click)="load()" [disabled]="busy()"
           class="rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
         >
-          Refresh
+          {{ busy() ? 'Refreshing...' : 'Refresh' }}
         </button>
       </div>
 
+      @if (summaryError()) { <p role="alert" class="text-red-700">{{ summaryError() }}</p> }
       @if (summary(); as s) {
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Total Revenue</div>
-            <div class="text-base font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.totalRevenue | number:'1.2-2' }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Gross Profit</div>
-            <div class="text-base font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.grossProfit | number:'1.2-2' }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Net Profit</div>
-            <div class="text-base font-semibold tabular-nums mt-1" [class]="s.netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'">
-              ₹ {{ s.netProfit | number:'1.2-2' }}
-            </div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Cash &amp; Bank</div>
-            <div class="text-base font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.cashAndBankBalance | number:'1.2-2' }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Inventory Value</div>
-            <div class="text-base font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.inventoryValue | number:'1.2-2' }}</div>
-          </div>
+        <div class="performance-grid">
+          @for (m of financial; track m.key) {
+            <a [routerLink]="m.path" class="metric" [class.primary-metric]="m.key === 'totalRevenue'">
+              <span class="metric-label"><app-icon [name]="m.icon" cls="w-4 h-4" />{{ m.label }}</span>
+              <strong>{{ s[m.key] | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </a>
+          }
         </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Net GST Payable</div>
-            <div class="text-sm font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.netGstPayable | number:'1.2-2' }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Low Stock Alerts</div>
-            <div class="text-sm font-semibold tabular-nums mt-1" [class]="s.lowStockCount > 0 ? 'text-amber-700' : 'text-slate-900'">
-              {{ s.lowStockCount }} items
-            </div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Shipments In Transit</div>
-            <div class="text-sm font-semibold text-slate-900 tabular-nums mt-1">{{ s.activeShipments }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Pending E-Way Bills</div>
-            <div class="text-sm font-semibold text-slate-900 tabular-nums mt-1">{{ s.pendingEwayBills }}</div>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-md p-3.5">
-            <div class="text-[11px] text-slate-500">Freight Spend</div>
-            <div class="text-sm font-semibold text-slate-900 tabular-nums mt-1">₹ {{ s.totalFreightSpend | number:'1.2-2' }}</div>
-          </div>
-        </div>
+        <section class="register-panel">
+          <h2>Operating balances</h2>
+          @for (m of operating; track m.key) {
+            <a [routerLink]="m.path" class="register-row"><span>{{ m.label }}</span>
+              <strong>{{ m.money ? (s[m.key] | currency:'INR':'symbol':'1.2-2') : (s[m.key] | number) }}</strong>
+              <span aria-hidden="true">&rsaquo;</span></a>
+          }
+        </section>
       }
-
-      <!-- Read-only AI Financial Query Bar -->
+      
       <div class="bg-white border border-slate-200 rounded-md p-4">
-        <div class="text-xs font-semibold text-slate-800 mb-2">Ask Ledge AI (Read-Only Live Data Query)</div>
+        <div class="text-xs font-semibold text-slate-800 mb-2">Ask about your accounts</div>
         <div class="flex gap-2">
           <input
-            [(ngModel)]="question"
+            aria-label="Accounting question" [(ngModel)]="question"
             (keyup.enter)="ask()"
             placeholder="e.g. What is my net profit, GST liability, low stock items, or freight spend?"
             class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-xs"
           />
           <button
             type="button"
-            (click)="ask()"
+            (click)="ask()" [disabled]="asking() || !question.trim()"
             class="rounded bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer"
           >
-            Ask
+            {{ asking() ? 'Checking...' : 'Ask' }}
           </button>
         </div>
+        @if (askError()) { <p role="alert" class="text-red-700 mt-2">{{ askError() }}</p> }
         @if (aiAnswer(); as ans) {
           <div class="mt-3 rounded bg-slate-50 border border-slate-200 p-3 text-xs text-slate-800">
             <div>{{ ans.answer }}</div>
@@ -108,6 +78,24 @@ export class DashboardComponent implements OnInit {
 
   readonly summary = signal<any>(null);
   readonly aiAnswer = signal<{ answer: string; sources: string[] } | null>(null);
+  readonly financial: { label: string; key: string; path: string; icon: UiIconName }[] = [
+    { label: 'Total revenue', key: 'totalRevenue', path: '/accounting/statements', icon: 'statement' },
+    { label: 'Gross profit', key: 'grossProfit', path: '/accounting/statements', icon: 'ledger' },
+    { label: 'Net profit', key: 'netProfit', path: '/accounting/statements', icon: 'receipt' },
+    { label: 'Cash & bank', key: 'cashAndBankBalance', path: '/banking', icon: 'bank' },
+    { label: 'Inventory value', key: 'inventoryValue', path: '/inventory', icon: 'box' },
+  ];
+  readonly operating = [
+    { label: 'Net GST payable', key: 'netGstPayable', path: '/gst', money: true },
+    { label: 'Low stock items', key: 'lowStockCount', path: '/inventory', money: false },
+    { label: 'Shipments in transit', key: 'activeShipments', path: '/transportation', money: false },
+    { label: 'Pending e-way bills', key: 'pendingEwayBills', path: '/transportation', money: false },
+    { label: 'Freight spend', key: 'totalFreightSpend', path: '/transportation', money: true },
+  ];
+  readonly busy = signal(false);
+  readonly asking = signal(false);
+  readonly summaryError = signal('');
+  readonly askError = signal('');
   question = '';
 
   ngOnInit(): void {
@@ -115,15 +103,22 @@ export class DashboardComponent implements OnInit {
   }
 
   load(): void {
+    this.busy.set(true);
+    this.summaryError.set('');
     this.api.getDashboard().subscribe({
-      next: (res) => this.summary.set(res),
+      next: res => { this.summary.set(res); this.busy.set(false); },
+      error: () => { this.summaryError.set('Could not refresh balances. Use Refresh to try again.'); this.busy.set(false); },
     });
   }
 
   ask(): void {
-    if (!this.question.trim()) return;
+    if (!this.question.trim() || this.asking()) return;
+    this.asking.set(true);
+    this.askError.set('');
+    this.aiAnswer.set(null);
     this.api.askAi(this.question).subscribe({
-      next: (res) => this.aiAnswer.set(res),
+      next: res => { this.aiAnswer.set(res); this.asking.set(false); },
+      error: () => { this.askError.set('Could not retrieve an answer. Please try again.'); this.asking.set(false); },
     });
   }
 }

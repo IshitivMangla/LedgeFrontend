@@ -45,8 +45,8 @@ export class ErpApiService {
       { question }
     );
   }
-  downloadTrialBalanceExcel(): Observable<Blob> {
-    return this.http.get('/api/v1/operations/exports/trial-balance.xlsx', { responseType: 'blob' });
+  downloadTrialBalanceExcel(asOfDate?: string): Observable<Blob> {
+    return this.http.get('/api/v1/operations/exports/trial-balance.xlsx', { responseType: 'blob', params: asOfDate ? { asOfDate } : {} });
   }
 
   // --- Accounting ---
@@ -59,6 +59,12 @@ export class ErpApiService {
   }
   createLedger(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/accounting/ledgers', body);
+  }
+  updateLedger(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/accounting/ledgers/${id}`, body);
+  }
+  deleteLedger(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/accounting/ledgers/${id}`);
   }
   getVoucherTypes(): Observable<any[]> {
     return this.http.get<any[]>('/api/v1/accounting/voucher-types');
@@ -78,11 +84,16 @@ export class ErpApiService {
     const params = asOfDate ? new HttpParams().set('asOfDate', asOfDate) : undefined;
     return this.http.get('/api/v1/accounting/reports/trial-balance', { params });
   }
-  getProfitLoss(): Observable<any> {
-    return this.http.get('/api/v1/accounting/reports/profit-loss');
+  getProfitLoss(toDate?: string): Observable<any> {
+    return this.http.get('/api/v1/accounting/reports/profit-loss', { params: toDate ? { toDate } : {} });
   }
-  getBalanceSheet(): Observable<any> {
-    return this.http.get('/api/v1/accounting/reports/balance-sheet');
+  getBalanceSheet(asOfDate?: string): Observable<any> {
+    return this.http.get('/api/v1/accounting/reports/balance-sheet', { params: asOfDate ? { asOfDate } : {} });
+  }
+  getDayBook(date: string): Observable<any[]> {
+    return this.http.get<any[]>('/api/v1/accounting/reports/day-book', {
+      params: { fromDate: date, toDate: date },
+    });
   }
   getLedgerStatement(ledgerId: number): Observable<any> {
     return this.http.get(`/api/v1/accounting/reports/ledgers/${ledgerId}/statement`);
@@ -95,6 +106,9 @@ export class ErpApiService {
   createCustomer(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/parties/customers', body);
   }
+  updateCustomer(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/parties/customers/${id}`, body);
+  }
   getCustomerOutstanding(): Observable<any[]> {
     return this.http.get<any[]>('/api/v1/parties/customers/outstanding');
   }
@@ -103,6 +117,9 @@ export class ErpApiService {
   }
   createSupplier(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/parties/suppliers', body);
+  }
+  updateSupplier(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/parties/suppliers/${id}`, body);
   }
   getSupplierOutstanding(): Observable<any[]> {
     return this.http.get<any[]>('/api/v1/parties/suppliers/outstanding');
@@ -114,6 +131,9 @@ export class ErpApiService {
   }
   createProduct(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/inventory/products', body);
+  }
+  updateProduct(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/inventory/products/${id}`, body);
   }
   getUnits(): Observable<any[]> {
     return this.http.get<any[]>('/api/v1/inventory/units');
@@ -135,6 +155,12 @@ export class ErpApiService {
   createSalesInvoice(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/sales/invoices', body);
   }
+  updateSalesInvoice(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/sales/invoices/${id}`, body);
+  }
+  cancelSalesInvoice(id: number): Observable<any> {
+    return this.http.post(`/api/v1/sales/invoices/${id}/cancel`, {});
+  }
   downloadInvoicePdf(id: number): Observable<Blob> {
     return this.http.get(`/api/v1/sales/invoices/${id}/pdf`, { responseType: 'blob' });
   }
@@ -146,6 +172,9 @@ export class ErpApiService {
   }
   createPurchaseInvoice(body: Record<string, unknown>): Observable<any> {
     return this.http.post('/api/v1/purchases/invoices', body);
+  }
+  updatePurchaseInvoice(id: number, body: Record<string, unknown>): Observable<any> {
+    return this.http.put(`/api/v1/purchases/invoices/${id}`, body);
   }
 
   // --- GST & Tax ---
