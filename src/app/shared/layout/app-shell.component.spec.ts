@@ -19,6 +19,7 @@ describe('Workspace navigation', () => {
         provideHttpClient(),
         provideRouter([{ path: '', component: AppShellComponent, children: [
           { path: 'dashboard', component: BranchScreen },
+          { path: 'transportation', component: BranchScreen },
         ] }]),
         { provide: AuthService, useValue: {
           userName: signal('Test user'), contextBusy: signal(false), contextError: signal(''),
@@ -36,6 +37,14 @@ describe('Workspace navigation', () => {
     menu.click();
     harness.detectChanges();
     expect(menu.getAttribute('aria-expanded')).toBe('true');
+    const sections = root.querySelectorAll<HTMLButtonElement>('nav button');
+    expect(root.querySelectorAll('.module-links:not([hidden])')).toHaveLength(0);
+    sections[0].click();
+    harness.detectChanges();
+    sections[1].click();
+    harness.detectChanges();
+    expect(sections[0].getAttribute('aria-expanded')).toBe('false');
+    expect(sections[1].getAttribute('aria-expanded')).toBe('true');
     root.querySelector<HTMLAnchorElement>('a[href="/dashboard"]')!.click();
     harness.detectChanges();
     expect(menu.getAttribute('aria-expanded')).toBe('false');
@@ -43,5 +52,8 @@ describe('Workspace navigation', () => {
     store.selectBranch(2);
     harness.detectChanges();
     expect(root.querySelector('#loaded-branch')?.textContent).toBe('2');
+    await harness.navigateByUrl('/transportation');
+    harness.detectChanges();
+    expect(root.querySelector('.module-links:not([hidden]) a[aria-current="page"]')?.textContent).toBe('Transport');
   });
 });
