@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-vouchers',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiIconComponent],
+  imports: [CompanyDatePipe, CommonModule, FormsModule, UiIconComponent],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -131,7 +133,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
           <tbody class="divide-y divide-slate-100">
             @for (v of vouchers(); track v.id) {
               <tr class="hover:bg-slate-50">
-                <td class="px-3 py-2 whitespace-nowrap">{{ v.voucherDate }}</td>
+                <td class="px-3 py-2 whitespace-nowrap">{{ v.voucherDate | companyDate }}</td>
                 <td class="px-3 py-2 font-mono text-[11px] font-medium">{{ v.voucherNumber }}</td>
                 <td class="px-3 py-2">{{ v.voucherType?.name }}</td>
                 <td class="px-3 py-2 text-slate-600">{{ v.narration }}</td>

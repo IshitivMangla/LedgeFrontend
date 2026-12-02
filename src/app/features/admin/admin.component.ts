@@ -129,6 +129,7 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
                   <option value="dd-MM-yyyy">dd-MM-yyyy</option>
                   <option value="yyyy-MM-dd">yyyy-MM-dd</option>
                 </select>
+                <p class="mt-1 text-slate-500">Preview: {{ '2026-12-02' | date:companyForm.dateFormat }}</p>
               </div>
             </div>
             <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -488,14 +489,10 @@ export class AdminComponent implements OnInit {
     this.companyMsg.set('');
     this.companyErr.set('');
     this.api.updateCurrentCompany(this.companyForm).subscribe({
-      next: () => {
+      next: company => {
+        this.tenant.updateCompany(company);
+        this.companyForm.dateFormat = company.dateFormat || 'dd-MM-yyyy';
         this.companyMsg.set('Company profile updated.');
-        this.tenant.setCompanies(this.tenant.companies().map(company =>
-          company.id === this.tenant.companyId()
-            ? { ...company, dateFormat: this.companyForm.dateFormat }
-            : company
-        ));
-        this.auth.loadTenantContext();
       },
       error: (err) => this.companyErr.set(err?.error?.message || 'Failed to update company'),
     });

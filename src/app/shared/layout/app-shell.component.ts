@@ -6,6 +6,7 @@ import { ErpApiService } from '../../core/api/erp-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantStore } from '../../core/tenant/tenant.store';
 import { UiIconComponent, UiIconName } from '../ui/ui-icon.component';
+import { ThemeToggleComponent } from '../ui/theme-toggle.component';
 
 interface NavGroup {
   label: string;
@@ -15,7 +16,7 @@ interface NavGroup {
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, UiIconComponent],
+  imports: [CommonModule, FormsModule, RouterOutlet, RouterLink, RouterLinkActive, UiIconComponent, ThemeToggleComponent],
   template: `
     <div class="workspace min-h-screen flex bg-slate-50 text-slate-900">
       <div class="mobile-bar">
@@ -146,6 +147,7 @@ interface NavGroup {
                 <span>Import / Export</span>
               </a>
             }
+            <app-theme-toggle />
             <span class="hidden xl:inline-block text-[11px] text-slate-400 pl-2">Ctrl+N Invoice</span>
           </div>
         </header>

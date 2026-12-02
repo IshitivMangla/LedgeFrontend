@@ -101,3 +101,98 @@ button:disabled { opacity: .55; cursor: wait; }
 .account-tabs { display: flex; gap: .25rem; padding: .25rem; border-radius: .5rem; background: #eef3f3; margin-bottom: 1.25rem; }
 .account-tabs button { flex: 1; padding: .5rem; font-size: .85rem; border-radius: .35rem; }
 .account-tabs button[aria-pressed="true"] { background: white; box-shadow: 0 1px 4px #162e3619; }
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: .375rem .625rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: .4rem;
+  color: var(--color-slate-700);
+  font-size: .75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.theme-toggle:hover { background: var(--color-slate-50); }
+.theme-toggle-track {
+  display: flex;
+  align-items: center;
+  width: 1.75rem;
+  height: 1rem;
+  padding-inline: .125rem;
+  border-radius: 1rem;
+  background: #64748b;
+}
+.theme-toggle-track::before {
+  content: '';
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  background: #fff;
+}
+.theme-toggle[aria-pressed="true"] .theme-toggle-track {
+  justify-content: flex-end;
+  background: #116b68;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ledge-canvas: #0f171d;
+  --ledge-surface: #17232c;
+  --color-slate-50: #1c2a34;
+  --color-slate-100: #243441;
+  --color-slate-200: #344652;
+  --color-slate-300: #4a6271;
+  --color-slate-400: #9daebc;
+  --color-slate-500: #aebdca;
+  --color-slate-600: #c0cdd7;
+  --color-slate-700: #d4dfe8;
+  --color-blue-50: #193b3c;
+  --color-blue-600: #116b68;
+  --color-blue-700: #0e5b59;
+  --color-amber-50: #382c1a;
+  --color-amber-200: #6d5429;
+  --color-amber-700: #f8cf87;
+  --color-amber-800: #ffe0a7;
+  --color-emerald-50: #17352c;
+  --color-emerald-200: #366552;
+  --color-emerald-700: #8de2bc;
+  --color-emerald-800: #b1edcd;
+  --color-red-50: #3a242e;
+  --color-red-200: #71454f;
+  --color-red-600: #ffa9ad;
+  --color-red-700: #ffc1c4;
+  background: var(--ledge-canvas);
+  color: #e8f0f6;
+}
+
+:root[data-theme="dark"] :is(body, .workspace) {
+  background: var(--ledge-canvas);
+  color: #e8f0f6;
+}
+:root[data-theme="dark"] :is(.text-slate-800, .text-slate-900, .hover\:text-slate-900:hover) { color: #e8f0f6; }
+:root[data-theme="dark"] :is(.text-blue-600, .text-blue-700) { color: #86dfd2; }
+:root[data-theme="dark"] :is(.bg-white, input, select, textarea, .metric, .register-panel) { background: var(--ledge-surface); }
+:root[data-theme="dark"] .hover\:bg-slate-50:hover { background: var(--color-slate-50); }
+:root[data-theme="dark"] .hover\:bg-slate-100:hover { background: var(--color-slate-100); }
+:root[data-theme="dark"] .hover\:bg-blue-50:hover { background: var(--color-blue-50); }
+:root[data-theme="dark"] .hover\:bg-red-50:hover { background: var(--color-red-50); }
+:root[data-theme="dark"] .hover\:bg-amber-50:hover { background: var(--color-amber-50); }
+:root[data-theme="dark"] .disabled\:bg-slate-100:disabled { background: var(--color-slate-100); }
+:root[data-theme="dark"] :is(input, textarea)::placeholder { color: var(--color-slate-400); }
+:root[data-theme="dark"] :focus-visible { outline-color: #86dfd2; }
+:root[data-theme="dark"] :is(.workspace-nav, .mobile-bar) { background: #101d26; }
+:root[data-theme="dark"] .workspace thead th { color: var(--color-slate-500); }
+:root[data-theme="dark"] :is(.workspace tbody tr:hover, .metric:hover, .register-row:hover) { background: var(--color-slate-50); }
+:root[data-theme="dark"] :is(.metric, .register-panel, .register-row) { border-color: var(--color-slate-200); }
+:root[data-theme="dark"] .metric.primary-metric { background: #185854; }
+:root[data-theme="dark"] .metric.primary-metric:hover { background: #216962; }
+:root[data-theme="dark"] .metric-label { color: var(--color-slate-600); }
+:root[data-theme="dark"] .register-row > span:last-child { color: #86dfd2; }
+:root[data-theme="dark"] .login-page {
+  background: radial-gradient(ellipse at top left, #193b3c 0, transparent 60%), var(--ledge-canvas);
+}
+:root[data-theme="dark"] .account-tabs { background: var(--ledge-canvas); }
+:root[data-theme="dark"] .account-tabs button[aria-pressed="true"] { background: var(--color-slate-100); }

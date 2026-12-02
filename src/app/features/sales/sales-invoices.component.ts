@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-sales-invoices',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiIconComponent],
+  imports: [CompanyDatePipe, CommonModule, FormsModule, UiIconComponent],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -168,7 +170,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
           <tbody class="divide-y divide-slate-100">
             @for (inv of invoices(); track inv.id) {
               <tr class="hover:bg-slate-50">
-                <td class="px-3 py-2 whitespace-nowrap">{{ inv.invoiceDate }}</td>
+                <td class="px-3 py-2 whitespace-nowrap">{{ inv.invoiceDate | companyDate }}</td>
                 <td class="px-3 py-2 font-mono text-[11px] font-medium">{{ inv.invoiceNumber }}</td>
                 <td class="px-3 py-2 font-medium">{{ customerName(inv.customerId) }}</td>
                 <td class="px-3 py-2">{{ inv.documentType }}</td>

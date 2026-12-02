@@ -5,10 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-statements',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiIconComponent],
+  imports: [CompanyDatePipe, CommonModule, FormsModule, UiIconComponent],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -94,7 +96,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
       @if (tab() === 'tb' && report(); as report) {
         <div class="bg-white border border-slate-200 rounded-md overflow-x-auto">
           <div class="px-4 py-2.5 border-b border-slate-200 flex justify-between text-xs">
-            <span>As of {{ report.asOfDate }}</span>
+            <span>As of {{ report.asOfDate | companyDate }}</span>
             <span [class]="report.balanced ? 'text-emerald-700 font-medium' : 'text-red-700 font-medium'">
               {{ report.balanced ? 'Reconciled (Dr = Cr)' : 'Out of balance' }}
             </span>

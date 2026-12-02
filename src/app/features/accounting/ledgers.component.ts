@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
@@ -19,7 +21,7 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
         <div class="flex flex-wrap items-center gap-2">
           <input
             [(ngModel)]="search"
-            (ngModelChange)="loadLedgers()"
+            (ngModelChange)="loadLedgers($event)"
             placeholder="Search ledger..."
             class="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs min-w-[180px]"
           />
@@ -71,8 +73,7 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
             </div>
             <div>
               <label class="block text-slate-600 mb-1">Opening Balance</label>
-              <input type="number" min="0" step="0.01" [(ngModel)]="form.openingBalance" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
-              @if (editingId()) { <p class="mt-1 text-[10px] text-slate-500">Opening balance can be changed only before transactions are recorded.</p> }
+              <input type="number" min="0" step="0.0001" [(ngModel)]="form.openingBalance" class="w-full rounded border border-slate-300 px-2.5 py-1.5" />
             </div>
             <div>
               <label class="block text-slate-600 mb-1">Dr / Cr</label>
@@ -89,7 +90,7 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
 
           <div class="flex justify-end gap-2 pt-1">
             <button type="button" (click)="closeForm()" class="rounded border border-slate-300 px-3 py-1.5 text-xs hover:bg-slate-50 cursor-pointer">Cancel</button>
-            <button type="button" (click)="save()" class="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer">
+            <button type="button" (click)="save()" [disabled]="saving()" class="inline-flex items-center gap-1.5 rounded bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 cursor-pointer">
               <app-icon name="check" cls="w-3.5 h-3.5" />
               <span>{{ editingId() ? 'Update Ledger' : 'Save Ledger' }}</span>
             </button>
@@ -101,8 +102,55 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
         <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ error() }}</div>
       }
 
+      @if (listError()) { <p role="alert" class="text-red-700">{{ listError() }} <button type="button" class="underline" (click)="loadLedgers()">Retry</button></p> }
       @if (statementLoading()) { <p role="status" class="text-sm text-slate-600">Loading ledger statement...</p> }
       @if (statementError()) { <div role="alert" class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{{ statementError() }}</div> }
+
+      @if (statement(); as st) {
+        <div id="ledger-statement" tabindex="-1" class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-slate-900">Ledger Statement: {{ st.ledgerName }}</h2>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="text-slate-600">
+                Opening: <strong>{{ st.openingBalance | number:'1.2-4' }} {{ st.openingType }}</strong> ? Closing: <strong>₹ {{ st.closingBalance | number:'1.2-4' }} {{ st.closingType }}</strong>
+              </span>
+              <button type="button" (click)="statement.set(null)" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer" title="Close statement">
+                <app-icon name="x" cls="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+                <tr>
+                  <th class="px-2 py-1.5">Date</th>
+                  <th class="px-2 py-1.5">Voucher</th>
+                  <th class="px-2 py-1.5">Type</th>
+                  <th class="px-2 py-1.5">Narration</th>
+                  <th class="px-2 py-1.5 text-right">Debit</th>
+                  <th class="px-2 py-1.5 text-right">Credit</th>
+                  <th class="px-2 py-1.5 text-right">Balance</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (e of st.entries; track $index) {
+                  <tr>
+                    <td class="px-2 py-1.5 whitespace-nowrap">{{ e.voucherDate | companyDate }}</td>
+                    <td class="px-2 py-1.5 font-mono text-[11px]">{{ e.voucherNumber }}</td>
+                    <td class="px-2 py-1.5">{{ e.voucherType }}</td>
+                    <td class="px-2 py-1.5 text-slate-600">{{ e.narration }}</td>
+                    <td class="px-2 py-1.5 text-right tabular-nums">{{ e.debit | number:'1.2-4' }}</td>
+                    <td class="px-2 py-1.5 text-right tabular-nums">{{ e.credit | number:'1.2-4' }}</td>
+                    <td class="px-2 py-1.5 text-right tabular-nums">₹ {{ e.runningBalance | number:'1.2-4' }} {{ e.drCr }}</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="7" class="px-2 py-4 text-slate-500">No posted activity for this ledger in the selected financial year.</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
 
       <div class="bg-white border border-slate-200 rounded-md overflow-x-auto">
         <table class="w-full text-left text-xs">
@@ -123,7 +171,7 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
                 <td class="px-3 py-2 font-medium text-slate-900">{{ l.name }}</td>
                 <td class="px-3 py-2 text-slate-600">{{ l.accountGroup?.name }}</td>
                 <td class="px-3 py-2 text-slate-500">{{ l.accountGroup?.nature }}</td>
-                <td class="px-3 py-2 text-right tabular-nums">₹ {{ l.openingBalance | number:'1.2-2' }} {{ l.openingType }}</td>
+                <td class="px-3 py-2 text-right tabular-nums">₹ {{ l.openingBalance | number:'1.2-4' }} {{ l.openingType }}</td>
                 <td class="px-3 py-2 text-right whitespace-nowrap">
                   <div class="inline-flex items-center gap-1.5">
                     <button
@@ -162,54 +210,17 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
         </table>
       </div>
 
-      @if (statement(); as st) {
-        <div id="ledger-statement" class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold text-slate-900">Ledger Statement: {{ st.ledgerName }}</h2>
-            <div class="flex items-center gap-3 text-xs">
-              <span class="text-slate-600">
-                Closing: <strong>₹ {{ st.closingBalance | number:'1.2-2' }} {{ st.closingType }}</strong>
-              </span>
-              <button type="button" (click)="statement.set(null)" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer" title="Close statement">
-                <app-icon name="x" cls="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
-                <tr>
-                  <th class="px-2 py-1.5">Date</th>
-                  <th class="px-2 py-1.5">Voucher</th>
-                  <th class="px-2 py-1.5">Type</th>
-                  <th class="px-2 py-1.5">Narration</th>
-                  <th class="px-2 py-1.5 text-right">Debit</th>
-                  <th class="px-2 py-1.5 text-right">Credit</th>
-                  <th class="px-2 py-1.5 text-right">Balance</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                @for (e of st.entries; track $index) {
-                  <tr>
-                    <td class="px-2 py-1.5 whitespace-nowrap">{{ e.voucherDate | companyDate }}</td>
-                    <td class="px-2 py-1.5 font-mono text-[11px]">{{ e.voucherNumber }}</td>
-                    <td class="px-2 py-1.5">{{ e.voucherType }}</td>
-                    <td class="px-2 py-1.5 text-slate-600">{{ e.narration }}</td>
-                    <td class="px-2 py-1.5 text-right tabular-nums">{{ e.debit | number:'1.2-2' }}</td>
-                    <td class="px-2 py-1.5 text-right tabular-nums">{{ e.credit | number:'1.2-2' }}</td>
-                    <td class="px-2 py-1.5 text-right tabular-nums">₹ {{ e.runningBalance | number:'1.2-2' }} {{ e.drCr }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </div>
-      }
+
     </div>
   `,
 })
 export class LedgersComponent implements OnInit {
   private readonly api = inject(ErpApiService);
+
+  private readonly destroyRef = inject(DestroyRef);
+  private listRequest?: Subscription;
+  private statementRequest?: Subscription;
+  readonly saving = signal(false);
 
   readonly groups = signal<any[]>([]);
   readonly ledgers = signal<any[]>([]);
@@ -217,6 +228,7 @@ export class LedgersComponent implements OnInit {
   readonly showForm = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly error = signal('');
+  readonly listError = signal('');
   readonly statementLoading = signal(false);
   readonly statementError = signal('');
   search = '';
@@ -235,8 +247,13 @@ export class LedgersComponent implements OnInit {
     this.loadLedgers();
   }
 
-  loadLedgers(): void {
-    this.api.getLedgers(this.search).subscribe({ next: (l) => this.ledgers.set(l) });
+  loadLedgers(search = this.search): void {
+    this.listRequest?.unsubscribe();
+    this.listError.set('');
+    this.listRequest = this.api.getLedgers(search).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ledgers => this.ledgers.set(ledgers),
+      error: err => this.listError.set(err?.error?.message || 'Could not load the chart of accounts.'),
+    });
   }
 
   openNew(): void {
@@ -269,7 +286,12 @@ export class LedgersComponent implements OnInit {
   }
 
   save(): void {
+    if (this.saving()) return;
     this.error.set('');
+    if (this.form.openingBalance == null) {
+      this.error.set('Enter an opening balance. Use zero for a ledger with no opening balance.');
+      return;
+    }
     const id = this.editingId();
     const req$ = id
       ? this.api.updateLedger(id, {
@@ -282,12 +304,18 @@ export class LedgersComponent implements OnInit {
           openingType: this.form.openingType,
         })
       : this.api.createLedger(this.form);
-    req$.subscribe({
+    this.saving.set(true);
+    req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
+        this.saving.set(false);
+        if (id != null && this.statement()?.ledgerId === id) this.viewStatement(id);
         this.closeForm();
         this.loadLedgers();
       },
-      error: (err) => this.error.set(err?.error?.message || 'Failed to save ledger'),
+      error: err => {
+        this.saving.set(false);
+        this.error.set(err?.error?.fieldErrors?.openingBalance || err?.error?.message || 'Failed to save ledger');
+      },
     });
   }
 
@@ -300,14 +328,15 @@ export class LedgersComponent implements OnInit {
   }
 
   viewStatement(ledgerId: number): void {
+    this.statementRequest?.unsubscribe();
     this.statement.set(null);
     this.statementError.set('');
     this.statementLoading.set(true);
-    this.api.getLedgerStatement(ledgerId).subscribe({
+    this.statementRequest = this.api.getLedgerStatement(ledgerId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.statement.set(result);
         this.statementLoading.set(false);
-        requestAnimationFrame(() => document.getElementById('ledger-statement')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        requestAnimationFrame(() => document.getElementById('ledger-statement')?.focus());
       },
       error: err => {
         this.statementLoading.set(false);

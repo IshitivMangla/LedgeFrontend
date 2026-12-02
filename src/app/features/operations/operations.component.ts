@@ -3,10 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-operations',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CompanyDatePipe, CommonModule, FormsModule],
   template: `
     <div class="space-y-4">
       <div>
@@ -94,7 +96,7 @@ import { ErpApiService } from '../../core/api/erp-api.service';
         @for (o of orders(); track o.id) {
           <div class="flex justify-between py-1 border-b border-slate-100">
             <span class="font-mono">{{ o.orderNumber }}</span>
-            <span>{{ o.orderDate }}</span>
+            <span>{{ o.orderDate | companyDate }}</span>
             <span>Qty: {{ o.producedQty }}</span>
             <span class="tabular-nums">Cost: ₹ {{ o.totalProductionCost | number:'1.2-2' }}</span>
           </div>

@@ -3,10 +3,12 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-banking',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CompanyDatePipe, CommonModule, FormsModule],
   template: `
     <div class="space-y-4">
       <div>
@@ -95,13 +97,13 @@ import { ErpApiService } from '../../core/api/erp-api.service';
         <div class="bg-white border border-slate-200 rounded-md p-3">
           <div class="font-semibold mb-2">Recent Receipts</div>
           @for (r of receipts(); track r.id) {
-            <div class="flex justify-between py-1 border-b border-slate-100"><span>{{ r.receiptDate }} ({{ r.paymentMode }})</span><span class="tabular-nums font-medium">₹ {{ r.amount | number:'1.2-2' }}</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-100"><span>{{ r.receiptDate | companyDate }} ({{ r.paymentMode }})</span><span class="tabular-nums font-medium">₹ {{ r.amount | number:'1.2-2' }}</span></div>
           }
         </div>
         <div class="bg-white border border-slate-200 rounded-md p-3">
           <div class="font-semibold mb-2">Recent Payments</div>
           @for (p of payments(); track p.id) {
-            <div class="flex justify-between py-1 border-b border-slate-100"><span>{{ p.paymentDate }} ({{ p.paymentMode }})</span><span class="tabular-nums font-medium">₹ {{ p.amount | number:'1.2-2' }}</span></div>
+            <div class="flex justify-between py-1 border-b border-slate-100"><span>{{ p.paymentDate | companyDate }} ({{ p.paymentMode }})</span><span class="tabular-nums font-medium">₹ {{ p.amount | number:'1.2-2' }}</span></div>
           }
         </div>
       </div>

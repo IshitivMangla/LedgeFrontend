@@ -1,9 +1,32 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { TenantStore } from '../../core/tenant/tenant.store';
 import { StatementsComponent } from './statements.component';
 
 describe('Financial statements', () => {
+  it('updates displayed dates when the company saves a different date format', () => {
+    TestBed.configureTestingModule({
+      imports: [StatementsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    const tenant = TestBed.inject(TenantStore);
+    const company = { id: 17, code: 'CO', name: 'Example', stateName: 'Haryana',
+      stateCode: '06', baseCurrency: 'INR', dateFormat: 'dd-MM-yyyy' };
+    tenant.setCompanies([company]);
+    const fixture = TestBed.createComponent(StatementsComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(req => req.url.endsWith('/trial-balance')).flush({ asOfDate: '2026-12-02', rows: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('02-12-2026');
+    tenant.updateCompany({ ...company, dateFormat: 'yyyy-MM-dd' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('2026-12-02');
+    http.verify();
+    tenant.setCompanies([]);
+  });
+
   it('cancels superseded reports and searches the selected posting date', async () => {
     TestBed.configureTestingModule({
       imports: [StatementsComponent],

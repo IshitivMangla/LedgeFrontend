@@ -3,11 +3,12 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ThemeToggleComponent],
   template: `
     <div class="login-page min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div class="login-panel w-full max-w-sm bg-white border border-slate-200 rounded-lg p-6">
@@ -19,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
           </div>
         </div>
 
+        <div class="mb-4 flex justify-end"><app-theme-toggle /></div>
         <div class="account-tabs">
           <button
             type="button"

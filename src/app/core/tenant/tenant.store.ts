@@ -54,6 +54,11 @@ export class TenantStore {
     this.selectCompany(chosen);
   }
 
+  updateCompany(company: CompanyDto): void {
+    this._companies.update(companies => companies.map(item => item.id === company.id ? company : item));
+    if (this.companyId() === company.id) this._activeCompany.set(company);
+  }
+
   selectCompany(company: CompanyDto | null): void {
     if (this.companyId() !== (company?.id ?? null)) {
       this.setBranches([]);

@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 import { UiIconComponent } from '../../shared/ui/ui-icon.component';
 
+import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
+
 @Component({
   selector: 'app-transportation',
   standalone: true,
-  imports: [CommonModule, FormsModule, UiIconComponent],
+  imports: [CompanyDatePipe, CommonModule, FormsModule, UiIconComponent],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -124,7 +126,7 @@ import { UiIconComponent } from '../../shared/ui/ui-icon.component';
             @for (s of shipments(); track s.id) {
               <tr>
                 <td class="px-3 py-2 font-mono text-[11px] font-medium">{{ s.shipmentNumber }}</td>
-                <td class="px-3 py-2">{{ s.shipmentDate }}</td>
+                <td class="px-3 py-2">{{ s.shipmentDate | companyDate }}</td>
                 <td class="px-3 py-2">{{ s.dispatchLocation }} → {{ s.destinationLocation }}</td>
                 <td class="px-3 py-2">{{ s.transportMode }}</td>
                 <td class="px-3 py-2"><span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px]">{{ s.status }}</span></td>
