@@ -1,18 +1,20 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiIconComponent, UiIconName } from '../../shared/ui/ui-icon.component';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, UiIconComponent],
   template: `
     <div class="space-y-5">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-lg font-semibold text-slate-900">Overview</h1>
+          <h1 class="text-lg font-semibold text-slate-900">Business Overview</h1>
+          <p class="text-xs text-slate-500">Financial performance and operating balances for the selected company.</p>
         </div>
         <button
           type="button"
@@ -25,15 +27,14 @@ import { ErpApiService } from '../../core/api/erp-api.service';
 
       @if (summaryError()) { <p role="alert" class="text-red-700">{{ summaryError() }}</p> }
       @if (summary(); as s) {
-        <div class="overview-registers">
-          <section class="register-panel">
-            <h2>Financial summary</h2>
-            @for (m of financial; track m.key) {
-              <a [routerLink]="m.path" class="register-row"><span>{{ m.label }}</span>
-                <strong>{{ s[m.key] | currency:'INR':'symbol':'1.2-2' }}</strong>
-                <span aria-hidden="true">&rsaquo;</span></a>
-            }
-          </section>
+        <div class="performance-grid">
+          @for (m of financial; track m.key) {
+            <a [routerLink]="m.path" class="metric" [class.primary-metric]="m.key === 'totalRevenue'">
+              <span class="metric-label"><app-icon [name]="m.icon" cls="w-4 h-4" />{{ m.label }}</span>
+              <strong>{{ s[m.key] | currency:'INR':'symbol':'1.2-2' }}</strong>
+            </a>
+          }
+        </div>
         <section class="register-panel">
           <h2>Operating balances</h2>
           @for (m of operating; track m.key) {
@@ -42,16 +43,15 @@ import { ErpApiService } from '../../core/api/erp-api.service';
               <span aria-hidden="true">&rsaquo;</span></a>
           }
         </section>
-        </div>
       }
       
-      <details class="account-question">
-        <summary>Ask about your accounts</summary>
+      <div class="bg-white border border-slate-200 rounded-md p-4">
+        <div class="text-xs font-semibold text-slate-800 mb-2">Ask about your accounts</div>
         <div class="flex gap-2">
           <input
             aria-label="Accounting question" [(ngModel)]="question"
             (keyup.enter)="ask()"
-            placeholder="What is my net profit?"
+            placeholder="e.g. What is my net profit, GST liability, low stock items, or freight spend?"
             class="flex-1 rounded border border-slate-300 px-3 py-1.5 text-xs"
           />
           <button
@@ -69,7 +69,7 @@ import { ErpApiService } from '../../core/api/erp-api.service';
             <div class="text-[11px] text-slate-400 mt-1">Sources: {{ ans.sources.join(', ') }}</div>
           </div>
         }
-      </details>
+      </div>
     </div>
   `,
 })
@@ -78,12 +78,12 @@ export class DashboardComponent implements OnInit {
 
   readonly summary = signal<any>(null);
   readonly aiAnswer = signal<{ answer: string; sources: string[] } | null>(null);
-  readonly financial: { label: string; key: string; path: string }[] = [
-    { label: 'Total revenue', key: 'totalRevenue', path: '/accounting/statements' },
-    { label: 'Gross profit', key: 'grossProfit', path: '/accounting/statements' },
-    { label: 'Net profit', key: 'netProfit', path: '/accounting/statements' },
-    { label: 'Cash & bank', key: 'cashAndBankBalance', path: '/banking' },
-    { label: 'Inventory value', key: 'inventoryValue', path: '/inventory' },
+  readonly financial: { label: string; key: string; path: string; icon: UiIconName }[] = [
+    { label: 'Total revenue', key: 'totalRevenue', path: '/accounting/statements', icon: 'statement' },
+    { label: 'Gross profit', key: 'grossProfit', path: '/accounting/statements', icon: 'ledger' },
+    { label: 'Net profit', key: 'netProfit', path: '/accounting/statements', icon: 'receipt' },
+    { label: 'Cash & bank', key: 'cashAndBankBalance', path: '/banking', icon: 'bank' },
+    { label: 'Inventory value', key: 'inventoryValue', path: '/inventory', icon: 'box' },
   ];
   readonly operating = [
     { label: 'Net GST payable', key: 'netGstPayable', path: '/gst', money: true },

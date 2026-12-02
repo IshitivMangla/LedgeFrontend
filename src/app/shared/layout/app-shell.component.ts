@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ErpApiService } from '../../core/api/erp-api.service';
@@ -10,8 +10,7 @@ import { ThemeToggleComponent } from '../ui/theme-toggle.component';
 
 interface NavGroup {
   label: string;
-  icon: UiIconName;
-  items: Array<{ label: string; path: string }>;
+  items: Array<{ label: string; path: string; icon: UiIconName }>;
 }
 
 @Component({
@@ -25,23 +24,32 @@ interface NavGroup {
         <button type="button" aria-controls="workspace-nav" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">{{ menuOpen() ? 'Close menu' : 'Menu' }}</button>
       </div>
       <aside id="workspace-nav" [class.open]="menuOpen()" class="workspace-nav w-60 shrink-0 bg-white border-r border-slate-200 flex flex-col">
-        <div class="ledge-wordmark">Ledge</div>
-        <nav aria-label="Workspace navigation" class="module-nav flex-1 overflow-y-auto">
-          <a routerLink="/dashboard" routerLinkActive="current" ariaCurrentWhenActive="page"
-             class="module-entry" (click)="menuOpen.set(false); expanded.set(null)">
-            <app-icon name="dashboard" cls="w-4 h-4" /> Overview
-          </a>
-          @for (group of navGroups; track group.label; let i = $index) {
-            <button type="button" class="module-entry" [attr.aria-expanded]="expanded() === group.label"
-                    [attr.aria-controls]="'module-' + i" (click)="expanded.set(expanded() === group.label ? null : group.label)">
-              <app-icon [name]="group.icon" cls="w-4 h-4" />{{ group.label }}
-              <span aria-hidden="true" class="module-chevron"></span>
-            </button>
-            <div [id]="'module-' + i" [hidden]="expanded() !== group.label" class="module-links">
-              @for (item of group.items; track item.path) {
-                <a [routerLink]="item.path" routerLinkActive="current" ariaCurrentWhenActive="page"
-                   (click)="menuOpen.set(false)">{{ item.label }}</a>
-              }
+        <div class="h-14 px-4 flex items-center gap-2.5 border-b border-slate-200">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-blue-600 text-white font-semibold text-xs">LG</span>
+          <div>
+            <div class="text-sm font-semibold tracking-tight text-slate-900">Ledge</div>
+            <div class="text-[11px] text-slate-500 -mt-0.5">Accounting &amp; GST ERP</div>
+          </div>
+        </div>
+
+        <nav aria-label="Workspace navigation" class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          @for (group of navGroups; track group.label) {
+            <div>
+              <div class="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {{ group.label }}
+              </div>
+              <div class="space-y-0.5">
+                @for (item of group.items; track item.path) {
+                  <a
+                    [routerLink]="item.path" (click)="menuOpen.set(false)" ariaCurrentWhenActive="page"
+                    routerLinkActive="bg-blue-50 text-blue-700 font-medium"
+                    class="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                  >
+                    <app-icon [name]="item.icon" cls="w-4 h-4 shrink-0 opacity-80" />
+                    <span class="truncate">{{ item.label }}</span>
+                  </a>
+                }
+              </div>
             </div>
           }
         </nav>
@@ -118,7 +126,6 @@ interface NavGroup {
               <div class="workspace-settings-menu bg-white border border-slate-200">
                 <button type="button" (click)="settings.open = false; showNewCompany.set(true)">New company</button>
                 @if (tenant.activeCompany()) {
-                  <a routerLink="/admin" (click)="settings.open = false">Administration</a>
                   <a routerLink="/admin" [queryParams]="{ tab: 'company' }" (click)="settings.open = false">Edit company</a>
                   <a routerLink="/admin" [queryParams]="{ tab: 'data' }" (click)="settings.open = false">Import / export</a>
                 }
@@ -219,33 +226,51 @@ export class AppShellComponent implements OnInit {
   newCo = { code: '', name: '', stateName: 'Maharashtra', stateCode: '27', gstin: '' };
 
   readonly navGroups: NavGroup[] = [
-    { label: 'Books & tax', icon: 'ledger', items: [
-      { label: 'Chart of accounts', path: '/accounting/ledgers' },
-      { label: 'Vouchers', path: '/accounting/vouchers' },
-      { label: 'Banking', path: '/banking' },
-      { label: 'Financial statements', path: '/accounting/statements' },
-      { label: 'GST & e-invoicing', path: '/gst' },
-    ] },
-    { label: 'Sales & purchases', icon: 'invoice', items: [
-      { label: 'Sales invoices', path: '/sales/invoices' },
-      { label: 'Customers', path: '/sales/customers' },
-      { label: 'Purchase invoices', path: '/purchases/invoices' },
-      { label: 'Suppliers', path: '/purchases/suppliers' },
-    ] },
-    { label: 'Operations', icon: 'box', items: [
-      { label: 'Products & stock', path: '/inventory' },
-      { label: 'Transport', path: '/transportation' },
-      { label: 'Manufacturing', path: '/operations/manufacturing' },
-      { label: 'Payroll', path: '/operations/payroll' },
-      { label: 'Fixed assets', path: '/operations/assets' },
-    ] },
+    {
+      label: 'Overview',
+      items: [{ label: 'Dashboard', path: '/dashboard', icon: 'dashboard' }],
+    },
+    {
+      label: 'Accounting',
+      items: [
+        { label: 'Chart of Accounts', path: '/accounting/ledgers', icon: 'ledger' },
+        { label: 'Vouchers', path: '/accounting/vouchers', icon: 'voucher' },
+        { label: 'Financial Statements', path: '/accounting/statements', icon: 'statement' },
+      ],
+    },
+    {
+      label: 'Sales & Purchases',
+      items: [
+        { label: 'Customers', path: '/sales/customers', icon: 'users' },
+        { label: 'Sales Invoices', path: '/sales/invoices', icon: 'invoice' },
+        { label: 'Suppliers', path: '/purchases/suppliers', icon: 'users' },
+        { label: 'Purchase Invoices', path: '/purchases/invoices', icon: 'invoice' },
+      ],
+    },
+    {
+      label: 'Inventory & Tax',
+      items: [
+        { label: 'Products & Stock', path: '/inventory', icon: 'box' },
+        { label: 'GST & E-Invoicing', path: '/gst', icon: 'receipt' },
+      ],
+    },
+    {
+      label: 'Logistics & Finance',
+      items: [
+        { label: 'Transport', path: '/transportation', icon: 'truck' },
+        { label: 'Banking', path: '/banking', icon: 'bank' },
+      ],
+    },
+    {
+      label: 'Operations',
+      items: [
+        { label: 'Payroll', path: '/operations/payroll', icon: 'users' },
+        { label: 'Manufacturing', path: '/operations/manufacturing', icon: 'cog' },
+        { label: 'Fixed Assets', path: '/operations/assets', icon: 'building' },
+        { label: 'Administration', path: '/admin', icon: 'shield' },
+      ],
+    },
   ];
-
-  readonly expanded = linkedSignal<string | null>(() => {
-    const url = this.router.lastSuccessfulNavigation()?.finalUrl;
-    const path = url && this.router.serializeUrl(url).split(/[?#]/)[0];
-    return this.navGroups.find(group => group.items.some(item => item.path === path))?.label ?? null;
-  });
 
   ngOnInit(): void {
     this.auth.loadTenantContext();
