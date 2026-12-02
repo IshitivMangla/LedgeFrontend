@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ErpApiService } from '../../core/api/erp-api.service';
 
@@ -12,11 +13,11 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
   template: `
     <div class="space-y-4">
       <div>
-        <h1 class="text-base font-semibold text-slate-900">Payroll, Fixed Assets &amp; Manufacturing</h1>
-        <p class="text-xs text-slate-500">All transactions post directly to the Double-Entry Accounting Engine &amp; Inventory.</p>
+        <h1 class="text-base font-semibold text-slate-900">{{ section }}</h1>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="max-w-3xl text-sm">
+        @if (section === 'Payroll') {
         <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
           <div class="font-semibold text-slate-800">Employees ({{ employees().length }})</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -51,8 +52,9 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
           </div>
         </div>
 
+        } @else if (section === 'Fixed Assets') {
         <div class="bg-white border border-slate-200 rounded-md p-4 space-y-3">
-          <div class="font-semibold text-slate-800">Fixed Assets ({{ assets().length }})</div>
+          <div class="font-semibold text-slate-800">Asset register ({{ assets().length }})</div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label class="block text-slate-600 mb-1">Asset Code</label>
@@ -89,10 +91,9 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
             }
           </div>
         </div>
-      </div>
-
+        } @else {
       <div class="bg-white border border-slate-200 rounded-md p-4 text-xs">
-        <div class="font-semibold text-slate-800 mb-2">Manufacturing Production Orders ({{ orders().length }})</div>
+        <div class="font-semibold text-slate-800 mb-2">Production orders ({{ orders().length }})</div>
         @for (o of orders(); track o.id) {
           <div class="flex justify-between py-1 border-b border-slate-100">
             <span class="font-mono">{{ o.orderNumber }}</span>
@@ -100,13 +101,17 @@ import { CompanyDatePipe } from '../../shared/ui/company-date.pipe';
             <span>Qty: {{ o.producedQty }}</span>
             <span class="tabular-nums">Cost: ₹ {{ o.totalProductionCost | number:'1.2-2' }}</span>
           </div>
-        }
+        } @empty { <p class="text-slate-500">No production orders recorded.</p> }
+      </div>
+      }
       </div>
     </div>
   `,
 })
 export class OperationsComponent implements OnInit {
   private readonly api = inject(ErpApiService);
+
+  readonly section = inject(ActivatedRoute).snapshot.data['section'] as string;
 
   readonly employees = signal<any[]>([]);
   readonly assets = signal<any[]>([]);
@@ -139,9 +144,9 @@ export class OperationsComponent implements OnInit {
   }
 
   load(): void {
-    this.api.getEmployees().subscribe({ next: (d) => this.employees.set(d) });
-    this.api.getAssets().subscribe({ next: (d) => this.assets.set(d) });
-    this.api.getProductionOrders().subscribe({ next: (d) => this.orders.set(d) });
+    if (this.section === 'Payroll') this.api.getEmployees().subscribe({ next: (d) => this.employees.set(d) });
+    if (this.section === 'Fixed Assets') this.api.getAssets().subscribe({ next: (d) => this.assets.set(d) });
+    if (this.section === 'Manufacturing') this.api.getProductionOrders().subscribe({ next: (d) => this.orders.set(d) });
   }
 
   addEmployee(): void {

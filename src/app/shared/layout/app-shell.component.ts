@@ -71,8 +71,8 @@ interface NavGroup {
       <!-- Main Column -->
       <div class="flex-1 min-w-0 flex flex-col">
         <!-- Top Context Bar -->
-        <header class="min-h-14 bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2.5">
+        <header class="workspace-header min-h-14 bg-white border-b border-slate-200 px-5 py-2 flex flex-wrap items-center justify-between gap-3">
+          <div class="workspace-context flex flex-wrap items-center gap-2.5">
             <div class="flex items-center gap-1.5">
               <label class="text-xs text-slate-500">Company</label>
               <select
@@ -120,35 +120,18 @@ interface NavGroup {
             }
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              (click)="showNewCompany.set(true)"
-              class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
-              <app-icon name="plus" cls="w-3.5 h-3.5" />
-              <span>New Company</span>
-            </button>
-            @if (tenant.activeCompany()) {
-              <a
-                routerLink="/admin"
-                [queryParams]="{ tab: 'company' }"
-                class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <app-icon name="building" cls="w-3.5 h-3.5" />
-                <span>Edit Company</span>
-              </a>
-              <a
-                routerLink="/admin"
-                [queryParams]="{ tab: 'data' }"
-                class="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <app-icon name="upload" cls="w-3.5 h-3.5" />
-                <span>Import / Export</span>
-              </a>
-            }
+          <div class="workspace-tools">
+            <details #settings class="workspace-settings" (keydown.escape)="settings.open = false; settingsSummary.focus()">
+              <summary #settingsSummary class="transport-secondary">Settings <app-icon name="cog" cls="w-4 h-4" /></summary>
+              <div class="workspace-settings-menu bg-white border border-slate-200">
+                <button type="button" (click)="settings.open = false; showNewCompany.set(true)">New company</button>
+                @if (tenant.activeCompany()) {
+                  <a routerLink="/admin" [queryParams]="{ tab: 'company' }" (click)="settings.open = false">Edit company</a>
+                  <a routerLink="/admin" [queryParams]="{ tab: 'data' }" (click)="settings.open = false">Import / export</a>
+                }
+              </div>
+            </details>
             <app-theme-toggle />
-            <span class="hidden xl:inline-block text-[11px] text-slate-400 pl-2">Ctrl+N Invoice</span>
           </div>
         </header>
 
@@ -251,7 +234,7 @@ export class AppShellComponent implements OnInit {
       label: 'Accounting',
       items: [
         { label: 'Chart of Accounts', path: '/accounting/ledgers', icon: 'ledger' },
-        { label: 'Vouchers & Journal', path: '/accounting/vouchers', icon: 'voucher' },
+        { label: 'Vouchers', path: '/accounting/vouchers', icon: 'voucher' },
         { label: 'Financial Statements', path: '/accounting/statements', icon: 'statement' },
       ],
     },
@@ -268,21 +251,23 @@ export class AppShellComponent implements OnInit {
       label: 'Inventory & Tax',
       items: [
         { label: 'Products & Stock', path: '/inventory', icon: 'box' },
-        { label: 'GST, E-Invoice & Rules', path: '/gst', icon: 'receipt' },
+        { label: 'GST & E-Invoicing', path: '/gst', icon: 'receipt' },
       ],
     },
     {
       label: 'Logistics & Finance',
       items: [
-        { label: 'Transportation & Freight', path: '/transportation', icon: 'truck' },
-        { label: 'Banking & Reconciliation', path: '/banking', icon: 'bank' },
+        { label: 'Transport', path: '/transportation', icon: 'truck' },
+        { label: 'Banking', path: '/banking', icon: 'bank' },
       ],
     },
     {
-      label: 'Operations & Admin',
+      label: 'Operations',
       items: [
-        { label: 'Payroll, Mfg, Assets & AI', path: '/operations', icon: 'cog' },
-        { label: 'Users, Roles & Audit', path: '/admin', icon: 'shield' },
+        { label: 'Payroll', path: '/operations/payroll', icon: 'users' },
+        { label: 'Manufacturing', path: '/operations/manufacturing', icon: 'cog' },
+        { label: 'Fixed Assets', path: '/operations/assets', icon: 'building' },
+        { label: 'Administration', path: '/admin', icon: 'shield' },
       ],
     },
   ];
